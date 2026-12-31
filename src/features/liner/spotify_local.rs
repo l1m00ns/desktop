@@ -461,15 +461,27 @@ fn fetch_embed(
     }
   }
   let url = format!("{EMBED_BASE}/{kind}/{id}");
-  let response = http.get(&url).send().ok()?;
-  if !response.status().is_success() {
-    return None;
+  for attempt in 0..3u64 {
+    let Some(response) = http.get(&url).send().ok() else {
+      thread::sleep(Duration::from_millis(200 * (attempt + 1)));
+      continue;
+    };
+    if response.status().as_u16() == 429 || response.status().is_server_error() {
+      thread::sleep(Duration::from_millis(200 * (attempt + 1)));
+      continue;
+    }
+    if !response.status().is_success() {
+      return None;
+    }
+    let Some(html) = response.text().ok() else {
+      return None;
+    };
+    let value = extract_next_data(&html)?;
+    embed_entity(&value)?;
+    let _ = write_json(&path, &value);
+    return Some(value);
   }
-  let html = response.text().ok()?;
-  let value = extract_next_data(&html)?;
-  embed_entity(&value)?;
-  let _ = write_json(&path, &value);
-  Some(value)
+  None
 }
 
 fn download_cover(
