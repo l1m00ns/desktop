@@ -1,4 +1,3 @@
-mod api;
 mod card;
 mod carousel;
 mod mock;
@@ -18,7 +17,6 @@ use card::{art, flow_card, mix_art, poster_body, track_row};
 use carousel::horizontal;
 use model::Lane;
 
-pub(super) use api::{apply, apply_cover, cover};
 pub(super) use mock::mock_feed;
 pub(super) use model::Layout;
 pub(crate) use model::{Activate, Card, Feed, Mix, Sections};
@@ -265,7 +263,7 @@ pub(super) fn offline(context: PageContext) -> Div {
     .text_size(px(13.))
     .line_height(px(18.))
     .text_color(c.secondary)
-    .child("Home is offline.")
+    .child("Accueil hors-ligne.")
 }
 
 pub(super) fn empty(
@@ -297,7 +295,7 @@ pub(super) fn empty(
         .child(if failed {
           "Couldn’t load your home feed"
         } else {
-          "Nothing here yet"
+          "Rien ici pour l'instant"
         }),
     )
     .child(
@@ -305,9 +303,9 @@ pub(super) fn empty(
         .text_color(c.secondary)
         .text_size(px(13.))
         .child(if failed {
-          "Check your connection and try again."
+          "Vérifiez votre connexion et réessayez."
         } else {
-          "No listings are available right now."
+          "Aucune sélection disponible pour le moment."
         }),
     )
     .when_some(retry, |panel, retry| {
@@ -328,7 +326,7 @@ pub(super) fn empty(
           .text_color(c.primary)
           .text_size(px(13.))
           .press_motion(window, cx)
-          .child("Try again")
+          .child("Réessayer")
           .on_click(move |_, window, cx| retry(window, cx)),
       )
     })

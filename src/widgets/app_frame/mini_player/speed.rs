@@ -48,9 +48,9 @@ enum Axis {
 impl Axis {
   fn spec(self) -> (&'static str, f32, f32, f32) {
     match self {
-      Self::Rate => ("Speed", 0.5, 2., 0.05),
-      Self::Pitch => ("Pitch", -12., 12., 0.5),
-      Self::Depth => ("Reverb", 5., 100., 5.),
+      Self::Rate => ("Vitesse", 0.5, 2., 0.05),
+      Self::Pitch => ("Hauteur", -12., 12., 0.5),
+      Self::Depth => ("Réverbération", 5., 100., 5.),
     }
   }
 
@@ -422,11 +422,11 @@ impl Popup {
         self
           .toggle(
             0,
-            "Link speed to pitch",
+            "Lier vitesse et hauteur",
             if s.linked {
-              "Vinyl & tape style: speed alters pitch"
+              "Style vinyle et bande : la vitesse change la hauteur"
             } else {
-              "Preserves original key while changing speed"
+              "Conserve la tonalité d'origine en changeant la vitesse"
             },
             link,
           )
@@ -436,8 +436,8 @@ impl Popup {
         self
           .toggle(
             1,
-            "Keep across tracks",
-            "Keeps settings active for upcoming tracks",
+            "Conserver entre les morceaux",
+            "Garde ces réglages pour les morceaux suivants",
             SpeedSettings { keep: !s.keep, ..s },
           )
           .mt(px(12. - self.tighten)),
@@ -446,8 +446,8 @@ impl Popup {
         self
           .toggle(
             2,
-            "Reverb",
-            "Atmospheric space & ambient depth",
+            "Réverbération",
+            "Espace atmosphérique et profondeur",
             SpeedSettings {
               reverb: !s.reverb,
               amount: if !s.reverb && s.amount < 10 {
@@ -472,8 +472,8 @@ impl Popup {
       self
         .toggle(
           3,
-          "Save for this song",
-          "Uses these settings only on this track",
+          "Enregistrer pour ce morceau",
+          "N'applique ces réglages qu'à ce morceau",
           SpeedSettings {
             saved: !s.saved,
             ..s

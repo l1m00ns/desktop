@@ -109,7 +109,7 @@ impl Settings {
             .id("reset-settings-search")
             .pointer_motion(window, cx)
             .role(Role::Button)
-            .aria_label("Clear search")
+            .aria_label("Effacer la recherche")
             .cursor_pointer()
             .on_click(cx.listener(|view, _, window, cx| {
               view
@@ -145,7 +145,7 @@ impl Settings {
       if visible.is_empty() {
         continue;
       }
-      if group == "Help" && !found {
+      if group == "Aide" && !found {
         if !sections.is_empty() {
           cursor_y += group_gap;
         }
@@ -155,7 +155,7 @@ impl Settings {
             .text_size(px(12.))
             .px(px(8.))
             .text_color(c.muted)
-            .child("No results found"),
+            .child("Aucun résultat"),
         );
         cursor_y += empty_h;
       }
@@ -373,7 +373,7 @@ impl Settings {
             div()
               .line_height(px(16.))
               .font_weight(FontWeight::MEDIUM)
-              .child("Liner"),
+              .child("Hearz"),
           )
           .child(
             div()

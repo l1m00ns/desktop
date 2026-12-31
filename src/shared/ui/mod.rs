@@ -1,4 +1,5 @@
 mod assets;
+pub mod lyrics;
 mod spinner;
 mod thumbnail;
 
@@ -8,7 +9,7 @@ pub use thumbnail::thumbnail;
 
 use std::borrow::Cow;
 
-use gpui::{App, Rgba, WindowAppearance, rgb, rgba};
+use gpui::{App, Rgba, WindowAppearance};
 
 pub const FRAME_INSET: f32 = 6.;
 pub const SIDEBAR_WIDTH: f32 = 56.;
@@ -30,6 +31,7 @@ pub fn register_fonts(cx: &mut App) {
       "../../../assets/fonts/RobotoFlex-MixNumber.ttf"
     )),
   ]);
+  lyrics::register_fonts(cx);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,22 +85,13 @@ pub struct WindowColors {
 }
 
 pub fn window_colors(appearance: WindowAppearance) -> WindowColors {
-  match appearance {
-    WindowAppearance::Dark | WindowAppearance::VibrantDark => WindowColors {
-      canvas: rgb(0x000000),
-      panel: rgb(0x0a0a0a),
-      foreground: rgb(0xffffff),
-      hover: rgba(0xffffff10),
-      selected: rgba(0xffffff1a),
-      line: rgba(0xffffff24),
-    },
-    _ => WindowColors {
-      canvas: rgb(0xe4e4e7),
-      panel: rgb(0xf5f5f7),
-      foreground: rgb(0x18181b),
-      hover: rgba(0x0000000f),
-      selected: rgba(0x0000001a),
-      line: rgba(0x00000024),
-    },
+  let palette = crate::features::hearz::runtime().palette(appearance);
+  WindowColors {
+    canvas: palette.canvas,
+    panel: palette.panel,
+    foreground: palette.foreground,
+    hover: palette.hover,
+    selected: palette.selection,
+    line: palette.line,
   }
 }

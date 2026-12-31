@@ -5,6 +5,7 @@ mod catalog;
 mod controls;
 mod dialog;
 mod discord;
+mod hearz_tabs;
 mod menu_select;
 mod overlay;
 mod playback;
@@ -328,7 +329,7 @@ impl Settings {
         ]);
       })
       .detach();
-    let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search settings..."));
+    let input = cx.new(|cx| InputState::new(window, cx).placeholder("Rechercher un réglage…"));
     cx.subscribe(&input, |view, _, event, cx| {
       if matches!(event, InputEvent::Change) {
         view.search_changed(cx);
@@ -343,16 +344,21 @@ impl Settings {
     .detach();
     let owner = cx.weak_entity();
     let accent = appearance::Accent::Mono;
+    let theme = match crate::features::hearz::runtime().prefs().mode {
+      crate::features::hearz::ThemeMode::System => ThemePreference::System,
+      crate::features::hearz::ThemeMode::Light => ThemePreference::Light,
+      crate::features::hearz::ThemeMode::Dark => ThemePreference::Dark,
+    };
     Self {
       nav,
       input,
-      theme: ThemePreference::System,
+      theme,
       profile_entry_focus: cx.focus_handle(),
       reveal: Default::default(),
       disk: None,
       accent,
       colors: Palette::new(window.appearance(), accent),
-      tab: Tab::Playback,
+      tab: Tab::Sound,
       body_fade: BodyFade::default(),
       passive_body: false,
       playback_state: Default::default(),
@@ -398,10 +404,19 @@ impl Settings {
     self.accent
   }
 
+  pub(super) fn choose_accent_hex(&mut self, hex: u32) {
+    self.accent = Accent::Preset(hex);
+    crate::features::hearz::runtime().update_prefs(|prefs| prefs.use_theme_accent = false);
+  }
+
   pub(super) fn accent_tones(
     &self,
     appearance: WindowAppearance,
   ) -> crate::shared::ui::AccentTones {
+    let runtime = crate::features::hearz::runtime();
+    if runtime.prefs().use_theme_accent {
+      return runtime.accent_tones(appearance);
+    }
     let dark = matches!(
       appearance,
       WindowAppearance::Dark | WindowAppearance::VibrantDark
@@ -758,6 +773,12 @@ impl Settings {
       Tab::Discord => self.discord(query, window, cx),
       Tab::Storage => self.storage(query, window, cx),
       Tab::About => self.about(query, window, cx),
+      Tab::Sound => self.sound(query, window, cx),
+      Tab::Themes => self.themes(query, window, cx),
+      Tab::LyricsOverlay => self.lyrics_overlay(query, window, cx),
+      Tab::Addons => self.addons(query, window, cx),
+      Tab::Spotify => self.spotify(query, window, cx),
+      Tab::Docs => self.docs(query, window, cx),
     }
   }
 
@@ -914,7 +935,7 @@ impl Render for Settings {
           .id("close-settings")
           .press_motion(window, cx)
           .role(Role::Button)
-          .aria_label("Close settings")
+          .aria_label("Fermer les réglages")
           .tab_index(0)
           .cursor_pointer()
           .size(px(30.))

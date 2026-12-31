@@ -70,12 +70,12 @@ impl Lane {
 
   pub(super) fn title(self) -> &'static str {
     match self {
-      Self::Mixes => "Your Mixes",
-      Self::PopularAlbums => "Top Albums",
-      Self::ListeningNow => "Listening right now",
-      Self::RecentlyPlayed => "Jump back in",
-      Self::PopularTracks => "Most listened of all time",
-      Self::MostSaved => "Most saved",
+      Self::Mixes => "Vos mix",
+      Self::PopularAlbums => "Meilleurs albums",
+      Self::ListeningNow => "Écouté en ce moment",
+      Self::RecentlyPlayed => "Reprendre l'écoute",
+      Self::PopularTracks => "Les plus écoutés",
+      Self::MostSaved => "Les plus enregistrés",
     }
   }
 

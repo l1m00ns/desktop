@@ -37,28 +37,28 @@ pub(super) struct Drawer {
   undo: Option<gpui::SharedString>,
 }
 
-impl AppFrame {
-  #[allow(
-    dead_code,
-    reason = "The playback controller supplies the queue alongside its mini-player snapshot"
-  )]
-  pub(crate) fn set_queue(
-    &mut self,
-    tracks: Vec<TrackDisplay>,
-    current: Option<usize>,
-    cx: &mut Context<Self>,
-  ) {
-    let drawer = &mut self.queue;
+impl Drawer {
+  /// Met à jour la file sans réinitialiser le menu ni recentrer inutilement.
+  pub(super) fn sync(&mut self, tracks: Vec<TrackDisplay>, current: Option<usize>) {
     let current = current.filter(|i| *i < tracks.len());
-    let changed = current != drawer.current;
-    drawer.tracks = tracks.into();
-    drawer.current = current;
-    drawer.menu = None;
-    if changed {
-      drawer.center();
+    let changed_current = current != self.current;
+    let changed_tracks = self.tracks.len() != tracks.len()
+      || self
+        .tracks
+        .iter()
+        .zip(tracks.iter())
+        .any(|(old, new)| old.title != new.title || old.artists != new.artists);
+    if !changed_tracks && !changed_current {
+      return;
     }
-    self.backdrop.update(cx, |_, cx| cx.notify());
-    cx.notify();
+    self.tracks = tracks.into();
+    self.current = current;
+    if self.menu.is_some_and(|menu| menu >= self.tracks.len()) {
+      self.menu = None;
+    }
+    if changed_current {
+      self.center();
+    }
   }
 }
 
@@ -165,7 +165,7 @@ impl Drawer {
               .text_size(px(16.))
               .font_weight(FontWeight::SEMIBOLD)
               .line_height(px(20.))
-              .child("Queue"),
+              .child("File d'attente"),
           )
           .child(
             div()
@@ -173,14 +173,14 @@ impl Drawer {
               .line_height(px(15.))
               .text_color(colors.muted)
               .child(format!(
-                "{count} track{}",
-                if count == 1 { "" } else { "s" }
+                "{count} morceau{}",
+                if count == 1 { "" } else { "x" }
               )),
           ),
       )
       .child(action(
         "queue-shuffle",
-        "Shuffle",
+        "Aléatoire",
         "queue/shuffle.svg",
         transport.shuffle,
         transport.can_shuffle,
@@ -188,7 +188,7 @@ impl Drawer {
       ))
       .child(action(
         "queue-repeat",
-        "Repeat",
+        "Répéter",
         if transport.repeat == RepeatMode::One {
           "player/repeat-one.svg"
         } else {
@@ -200,7 +200,7 @@ impl Drawer {
       ))
       .child(action(
         "queue-clear",
-        "Clear queue",
+        "Vider la file",
         "queue/trash.svg",
         false,
         count > 1,
@@ -227,7 +227,7 @@ impl Drawer {
           .items_center()
           .text_color(colors.muted)
           .text_size(px(14.))
-          .child("Queue is empty"),
+          .child("La file est vide"),
       );
     } else {
       let actions = dispatch.clone();
@@ -276,14 +276,14 @@ impl Drawer {
             div()
               .flex_1()
               .truncate()
-              .child(format!("Removed from queue: {title}")),
+              .child(format!("Retiré de la file : {title}")),
           )
           .child(
             div()
               .id("queue-undo")
               .cursor_pointer()
               .text_color(page.accent.text)
-              .child("Undo")
+              .child("Annuler")
               .on_click(move |_, _, cx| {
                 let _ = owner.update(cx, |frame, cx| {
                   frame.queue.undo = None;
@@ -487,7 +487,7 @@ impl Row {
             .rounded(px(7.))
             .p(px(8.))
             .text_size(px(13.))
-            .child("Remove from queue")
+            .child("Retirer de la file")
             .on_click(move |_, _, cx| {
               cx.stop_propagation();
               let _ = remove_owner.update(cx, |view, cx| {
@@ -503,7 +503,7 @@ impl Row {
     let more = div()
       .id(("queue-more", index))
       .role(Role::Button)
-      .aria_label("More")
+      .aria_label("Plus")
       .size(px(20.))
       .flex_shrink_0()
       .text_color(c.muted)

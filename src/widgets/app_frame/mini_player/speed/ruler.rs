@@ -29,7 +29,7 @@ impl Popup {
       self
         .button(
           (title, 2u32),
-          "Reset",
+          "Réinitialiser",
           axis.set(s, axis.value(SpeedSettings::default())),
         )
         .w(px(64.))
@@ -51,9 +51,9 @@ impl Popup {
           .flex()
           .items_center()
           .justify_between()
-          .child(nudge(-step, "Decrease", "−"))
+          .child(nudge(-step, "Diminuer", "−"))
           .child(middle)
-          .child(nudge(step, "Increase", "+")),
+          .child(nudge(step, "Augmenter", "+")),
       )
   }
   fn ruler(&self, axis: Axis) -> Stateful<Div> {

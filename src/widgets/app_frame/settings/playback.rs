@@ -23,9 +23,9 @@ impl Default for PlaybackState {
   }
 }
 
-const ACTIONS: &[&str] = &["Play instantly", "Play next", "Add to queue"];
-const CONTEXTS: &[&str] = &["Resume last queue", "Start empty"];
-const OUTPUTS: &[&str] = &["System default", "Speakers", "Headphones"];
+const ACTIONS: &[&str] = &["Lire immédiatement", "Lire ensuite", "Ajouter à la file"];
+const CONTEXTS: &[&str] = &["Reprendre la dernière file", "Démarrer à vide"];
+const OUTPUTS: &[&str] = &["Sortie système", "Enceintes", "Casque"];
 
 #[derive(Clone, Copy)]
 enum Control {
@@ -39,28 +39,28 @@ enum Control {
 const ROWS: &[(Control, &str, &str)] = &[
   (
     Control::Autoplay,
-    "Autoplay similar tracks",
-    "Automatically add similar songs when your queue ends.",
+    "Lecture auto de morceaux similaires",
+    "Ajoute automatiquement des morceaux similaires à la fin de la file.",
   ),
   (
     Control::DoubleClick,
-    "Double-click on track",
-    "Action when double-clicking a song.",
+    "Double-clic sur un morceau",
+    "Action effectuée lors d'un double-clic sur un morceau.",
   ),
   (
     Control::Context,
-    "Default playback context",
-    "Restore your last queue on startup or start empty.",
+    "Contexte de lecture par défaut",
+    "Restaure la dernière file au démarrage ou démarre à vide.",
   ),
   (
     Control::Output,
-    "Audio output device",
-    "Choose where Liner plays audio.",
+    "Périphérique de sortie audio",
+    "Choisissez où Hearz diffuse le son.",
   ),
   (
     Control::Pause,
-    "Pause on device change",
-    "Automatically pause playback when the audio output device changes.",
+    "Pause au changement de périphérique",
+    "Met la lecture en pause quand le périphérique de sortie change.",
   ),
 ];
 
@@ -160,7 +160,7 @@ impl Settings {
           list.child(
             div()
               .text_color(self.colors.muted)
-              .child("No results found"),
+              .child("Aucun résultat"),
           )
         }),
     )
@@ -175,18 +175,18 @@ mod tests {
   fn playback_preview_matches_player_defaults() {
     let state = PlaybackState::default();
     assert!(state.autoplay && state.pause);
-    assert_eq!(ACTIONS[state.double_click], "Play instantly");
-    assert_eq!(CONTEXTS[state.context], "Resume last queue");
-    assert_eq!(OUTPUTS[state.output], "System default");
+    assert_eq!(ACTIONS[state.double_click], "Lire immédiatement");
+    assert_eq!(CONTEXTS[state.context], "Reprendre la dernière file");
+    assert_eq!(OUTPUTS[state.output], "Sortie système");
   }
 
   #[test]
   fn playback_filter_matches_titles_and_descriptions() {
     assert_eq!(rows("").count(), 5);
-    assert_eq!(rows("device").count(), 2);
+    assert_eq!(rows("périphérique").count(), 2);
     assert_eq!(
-      rows("startup").next().unwrap().1,
-      "Default playback context"
+      rows("démarrage").next().unwrap().1,
+      "Contexte de lecture par défaut"
     );
     assert!(!matches_query("downloads"));
   }

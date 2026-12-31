@@ -2,7 +2,6 @@ mod backdrop;
 pub(crate) mod feed;
 mod glyph;
 mod hint;
-mod load;
 mod mix_art;
 mod modal;
 
@@ -70,7 +69,7 @@ impl WaveDiscovery {
   pub(super) fn label(self) -> &'static str {
     match self {
       Self::Familiar => "Familiar",
-      Self::Balanced => "Balanced",
+      Self::Balanced => "Équilibré",
       Self::Fresh => "Fresh",
     }
   }
@@ -78,7 +77,7 @@ impl WaveDiscovery {
   pub(super) fn caption(self) -> &'static str {
     match self {
       Self::Familiar => "~10% new",
-      Self::Balanced => "Your pace",
+      Self::Balanced => "À votre rythme",
       Self::Fresh => "~70% new",
     }
   }
@@ -123,14 +122,9 @@ pub struct HomeState {
 
 impl HomeState {
   pub fn new(cx: &mut Context<Self>) -> Self {
-    let demo = std::env::var_os("LINER_HOME_DEMO").as_deref() == Some("1".as_ref());
     Self {
-      feed: if demo {
-        feed::mock_feed()
-      } else {
-        feed::Feed::Loading
-      },
-      request: (!demo).then(|| load::start(cx)),
+      feed: feed::mock_feed(),
+      request: None,
       playing: false,
       starting: false,
       settings_open: false,
@@ -160,8 +154,26 @@ impl HomeState {
   }
 
   fn toggle_play(&mut self, cx: &mut Context<Self>) {
-    self.playing = !self.playing;
+    let runtime = crate::features::hearz::runtime();
+    let snapshot = runtime.player.snapshot();
+    if snapshot.track.is_some() {
+      runtime.player.toggle_pause();
+      self.playing = !snapshot.playing;
+    } else {
+      self.start_wave();
+    }
     cx.notify();
+  }
+
+  fn start_wave(&mut self) {
+    let runtime = crate::features::hearz::runtime();
+    let tracks = runtime.wave_tracks();
+    if tracks.is_empty() {
+      self.playing = false;
+      return;
+    }
+    runtime.play_shuffled(&tracks);
+    self.playing = true;
   }
 
   pub(super) fn open_settings(
@@ -194,7 +206,7 @@ impl HomeState {
   pub(super) fn apply_settings(&mut self, cx: &mut Context<Self>) {
     self.style_id = self.draft_style_id;
     self.discovery = self.draft_discovery;
-    self.playing = true;
+    self.start_wave();
     self.settings_open = false;
     cx.notify();
   }
@@ -233,10 +245,17 @@ impl RenderOnce for HomePage {
     let show_hero = matches!(layout, feed::Layout::Offline | feed::Layout::Populated(_));
     let accent = self.context.accent;
 
+    let live_playing = {
+      let snapshot = crate::features::hearz::runtime().player.snapshot();
+      snapshot.track.is_some() && snapshot.playing
+    };
+    if self.state.read(cx).playing != live_playing {
+      self.state.update(cx, |state, _| state.playing = live_playing);
+    }
     let (playing, starting, settings_open, hovered_play, hovered_settings, settings_anchor_cell) = {
       let state = self.state.read(cx);
       (
-        state.playing,
+        live_playing,
         state.starting,
         state.settings_open,
         state.hovered_play,
@@ -443,7 +462,7 @@ impl RenderOnce for HomePage {
         btn
           .press_motion(window, cx)
           .role(Role::Button)
-          .aria_label("Configure My Wave")
+          .aria_label("Configurer ma vague")
           .aria_expanded(settings_open)
           .tab_index(0)
           .cursor_pointer()
@@ -516,7 +535,7 @@ impl RenderOnce for HomePage {
           .when(!self.exiting, |button| {
             button
               .role(Role::Button)
-              .aria_label("Configure your wave")
+              .aria_label("Configurer votre vague")
               .aria_expanded(settings_open)
               .tab_index(0)
               .cursor_pointer()
@@ -681,7 +700,7 @@ mod tests {
       items,
       vec![
         (0, "familiar", "Familiar", "~10% new"),
-        (1, "balanced", "Balanced", "Your pace"),
+        (1, "balanced", "Équilibré", "À votre rythme"),
         (2, "fresh", "Fresh", "~70% new"),
       ]
     );

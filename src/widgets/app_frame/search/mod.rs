@@ -92,7 +92,7 @@ impl Search {
         fonts.prewarm_fonts(&[gpui::font("SF Pro Text")]);
       })
       .detach();
-    let input = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
+    let input = cx.new(|cx| InputState::new(window, cx).placeholder("Rechercher"));
     cx.subscribe(&input, |view, input, event, cx| match event {
       InputEvent::Change => view.query_changed(cx),
       InputEvent::PressEnter { .. } => {

@@ -1,0 +1,16 @@
+{
+  "id": "hearz.audio-comfort",
+  "name": "Confort auditif +",
+  "version": "1.0.0",
+  "type": "plugin",
+  "description": "Abaisse le plafond du limiteur à 85 % et adoucit les attaques pour protéger les oreilles.",
+  "author": "Hearz",
+  "homepage": "https://github.com/hearz/hearz",
+  "entry": "effects.json",
+  "tags": [
+    "audio",
+    "limiteur",
+    "sécurité"
+  ],
+  "hears": ">=0.1.0"
+}

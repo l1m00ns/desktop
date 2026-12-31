@@ -1,6 +1,8 @@
+mod boot;
 mod layout;
 pub(crate) mod mini_player;
 mod navigation;
+mod now_playing;
 mod overlay_anchor;
 mod profile;
 pub(crate) mod queue;
@@ -48,6 +50,10 @@ pub struct AppFrame {
   anchors: overlay_anchor::OverlayAnchors,
   overlay_focus: FocusHandle,
   previous_focus: Option<FocusHandle>,
+  player_sig: Option<u64>,
+  now_playing_open: bool,
+  now_playing: Option<Entity<now_playing::NowPlaying>>,
+  boot: Option<boot::Boot>,
 }
 
 impl AppFrame {
@@ -73,6 +79,7 @@ impl AppFrame {
     let close_session = Rc::clone(&session);
     window.on_window_should_close(cx, move |window, _| {
       close_session.save(window);
+      crate::features::hearz::runtime().save_prefs();
       true
     });
 
@@ -111,6 +118,47 @@ impl AppFrame {
     });
     cx.observe(&profile, |_, _, cx| cx.notify()).detach();
     let owner = cx.weak_entity();
+    cx.spawn(async move |frame, cx| {
+      loop {
+        cx.background_executor()
+          .timer(std::time::Duration::from_millis(200))
+          .await;
+        if frame
+          .update(cx, |frame, cx| frame.sync_player(cx))
+          .is_err()
+        {
+          break;
+        }
+      }
+    })
+    .detach();
+    let skip_boot = std::env::var_os("LINER_FRAME_TRACE").is_some()
+      || std::env::var_os("HEARZ_SKIP_BOOT").is_some();
+    let boot = (!skip_boot).then(|| boot::Boot::start(cx.reduce_motion()));
+    if boot.is_some() {
+      cx.spawn(async move |frame, cx| {
+        loop {
+          cx.background_executor()
+            .timer(std::time::Duration::from_millis(16))
+            .await;
+          let active = frame
+            .update(cx, |frame, cx| {
+              if frame.boot.as_ref().is_some_and(|boot| boot.done()) {
+                frame.boot = None;
+                cx.notify();
+                return false;
+              }
+              cx.notify();
+              true
+            })
+            .unwrap_or(false);
+          if !active {
+            break;
+          }
+        }
+      })
+      .detach();
+    }
     Self {
       page: Box::new(page),
       mini_player: None,
@@ -129,16 +177,74 @@ impl AppFrame {
       anchors,
       overlay_focus,
       previous_focus: None,
+      player_sig: None,
+      now_playing_open: false,
+      now_playing: None,
+      boot,
     }
   }
 
-  #[allow(dead_code, reason = "No native playback controller on this branch")]
-  pub(crate) fn set_mini_player(
-    &mut self,
-    snapshot: Option<mini_player::Snapshot>,
-    cx: &mut Context<Self>,
-  ) {
-    self.mini_player = snapshot;
+  pub(crate) fn toggle_now_playing(&mut self, cx: &mut Context<Self>) {
+    self.now_playing_open = !self.now_playing_open;
+    if self.now_playing_open && self.now_playing.is_none() {
+      let view = cx.new(now_playing::NowPlaying::new);
+      let owner = cx.weak_entity();
+      view.update(cx, |view, _| {
+        view.set_close(std::rc::Rc::new(move |cx: &mut gpui::App| {
+          let _ = owner.update(cx, |frame: &mut AppFrame, cx| {
+            frame.now_playing_open = false;
+            frame.backdrop.update(cx, |_, cx| cx.notify());
+            cx.notify();
+          });
+        }));
+      });
+      let lyrics = view.read(cx).lyrics_entity();
+      cx.subscribe(&lyrics, |_, _, event: &crate::shared::ui::lyrics::Seek, cx| {
+        now_playing::seek_from_lyrics(event);
+        cx.refresh_windows();
+      })
+      .detach();
+      self.now_playing = Some(view);
+    }
+    if self.now_playing_open {
+      if let Some(view) = &self.now_playing {
+        view.update(cx, |view, cx| view.sync(cx));
+      }
+    }
+    self.backdrop.update(cx, |_, cx| cx.notify());
+    cx.notify();
+  }
+
+  /// Synchronise le mini-lecteur, la file et l'état de lecture avec le moteur audio.
+  pub(crate) fn sync_player(&mut self, cx: &mut Context<Self>) {
+    let runtime = crate::features::hearz::runtime();
+    let playback = runtime.player.snapshot();
+    let prefs = runtime.prefs();
+    if prefs.overlay_enabled {
+      crate::features::hearz::overlay::ensure(cx);
+    }
+    let sig = player_signature(&playback, &prefs);
+    if self.player_sig == Some(sig) {
+      return;
+    }
+    self.player_sig = Some(sig);
+    let owner = cx.weak_entity();
+    self.mini_player = mini_player::snapshot_from(&playback, &prefs, owner);
+    let tracks: Vec<mini_player::TrackDisplay> = playback
+      .queue
+      .iter()
+      .map(queue_track)
+      .collect();
+    let current = playback
+      .track
+      .as_ref()
+      .and_then(|_| (!tracks.is_empty()).then(|| playback.index.min(tracks.len() - 1)));
+    self.queue.sync(tracks, current);
+    if self.now_playing_open {
+      if let Some(view) = &self.now_playing {
+        view.update(cx, |view, cx| view.sync(cx));
+      }
+    }
     self.backdrop.update(cx, |_, cx| cx.notify());
     cx.notify();
   }
@@ -203,6 +309,60 @@ impl AppFrame {
     self.backdrop.update(cx, |_, cx| cx.notify());
     self.overlay = current;
   }
+}
+
+fn queue_track(playable: &crate::features::hearz::Playable) -> mini_player::TrackDisplay {
+  let artwork = playable.cover.as_ref().and_then(|cover| {
+    let path = std::path::Path::new(cover);
+    path
+      .is_file()
+      .then(|| gpui::ImageSource::from(path.to_path_buf()))
+  });
+  mini_player::TrackDisplay {
+    title: playable.title.clone().into(),
+    artists: if playable.artist.trim().is_empty() {
+      "Artiste inconnu".into()
+    } else {
+      playable.artist.clone().into()
+    },
+    artwork,
+    artist_artwork: None,
+    explicit: false,
+    local: playable.local,
+  }
+}
+
+fn player_signature(
+  playback: &crate::features::hearz::player::PlaybackSnapshot,
+  prefs: &crate::features::hearz::Prefs,
+) -> u64 {
+  use std::hash::{Hash, Hasher};
+  let mut hash = std::collections::hash_map::DefaultHasher::new();
+  playback
+    .track
+    .as_ref()
+    .map(|t| (&t.id, &t.title, &t.artist, &t.cover))
+    .hash(&mut hash);
+  playback.position_ms.hash(&mut hash);
+  playback.duration_ms.hash(&mut hash);
+  playback.playing.hash(&mut hash);
+  playback.loading.hash(&mut hash);
+  playback.gain.to_bits().hash(&mut hash);
+  playback.speed.to_bits().hash(&mut hash);
+  playback.shuffle.hash(&mut hash);
+  (playback.repeat as u8).hash(&mut hash);
+  playback.queue.len().hash(&mut hash);
+  playback.index.hash(&mut hash);
+  for track in &playback.queue {
+    track.id.hash(&mut hash);
+  }
+  prefs.limiter.hash(&mut hash);
+  prefs.ear_warning_seen.hash(&mut hash);
+  prefs.overlay_enabled.hash(&mut hash);
+  prefs.show_watermark_main.hash(&mut hash);
+  prefs.watermark_text.hash(&mut hash);
+  (prefs.lyrics_layout as u8).hash(&mut hash);
+  hash.finish()
 }
 
 // skip the background cache during page and theme transitions
@@ -298,12 +458,21 @@ impl AppFrame {
       trace: self.trace.as_ref(),
     }
     .render(window, cx)
+    .relative()
+    .when(self.now_playing_open, |root| {
+      root.when_some(self.now_playing.clone(), |root, view| {
+        root.child(gpui::div().absolute().inset_0().occlude().child(view))
+      })
+    })
   }
 }
 
 impl Render for AppFrame {
-  fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+  fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
     let appearance = self.appearance(window, cx);
+    if let Some(boot) = &self.boot {
+      return boot.render(appearance, cx);
+    }
     let profile_anchor = self.anchors.profile.get();
     self
       .profile
@@ -324,6 +493,7 @@ impl Render for AppFrame {
     let destination = state.destination();
     let overlay = state.overlay();
     let settings_open = overlay == Some(Overlay::Settings);
+    let frame_handle = cx.weak_entity();
     let now = cx.background_executor().now();
     let immediate = self.trace.is_some() || cx.reduce_motion();
     self
@@ -396,11 +566,34 @@ impl Render for AppFrame {
       .children(resize_handles(window, custom_titlebar))
       .map(|frame| self.controls.with_shortcuts(frame))
       .on_key_down(move |event, _, cx| {
+        if event.keystroke.key == "escape" && event.keystroke.modifiers == Modifiers::default() {
+          let mut closed = false;
+          let _ = frame_handle.update(cx, |frame: &mut AppFrame, cx| {
+            if frame.now_playing_open {
+              frame.now_playing_open = false;
+              closed = true;
+              frame.backdrop.update(cx, |_, cx| cx.notify());
+              cx.notify();
+            }
+          });
+          if closed {
+            cx.stop_propagation();
+            return;
+          }
+        }
         if overlay.is_none()
           && event.keystroke.modifiers == Modifiers::default()
           && (event.keystroke.key == "q" || (event.keystroke.key == "escape" && queue_open))
         {
           queue::toggle(&queue, cx);
+          cx.stop_propagation();
+          return;
+        }
+        if overlay.is_none()
+          && event.keystroke.modifiers == Modifiers::default()
+          && event.keystroke.key == "space"
+        {
+          crate::features::hearz::runtime().player.toggle_pause();
           cx.stop_propagation();
           return;
         }
@@ -433,5 +626,6 @@ impl Render for AppFrame {
         Navigation::send(&shortcuts, action, cx);
         cx.stop_propagation();
       })
+      .into_any_element()
   }
 }

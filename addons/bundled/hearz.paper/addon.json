@@ -1,0 +1,16 @@
+{
+  "id": "hearz.paper",
+  "name": "Papier de riz",
+  "version": "1.0.0",
+  "type": "theme",
+  "description": "Encre sépia sur papier chaud, pensé pour les yeux fatigués.",
+  "author": "Hearz",
+  "homepage": "https://github.com/hearz/hearz",
+  "entry": "theme.json",
+  "tags": [
+    "clair",
+    "papier",
+    "lecture"
+  ],
+  "hears": ">=0.1.0"
+}

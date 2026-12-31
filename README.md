@@ -1,8 +1,8 @@
 <div align="center">
 
-# Liner
+# Hearz
 
-**Modern desktop music streaming player with syllable-synced lyrics and reactive dynamic visuals.**
+**Lecteur de musique de bureau natif (Rust + GPUI) — bibliothèque locale, Spotify, thèmes, add-ons, overlay et paroles synchronisées.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/tryliner/desktop/ci.yml?branch=rust-gpui&style=flat-square&label=CI&labelColor=0d0d10&logo=githubactions&logoColor=white)](https://github.com/tryliner/desktop/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/tryliner/desktop?style=flat-square&label=release&labelColor=0d0d10&color=7a4dff)](https://github.com/tryliner/desktop/releases/latest) [![Downloads](https://img.shields.io/github/downloads/tryliner/desktop/total?style=flat-square&label=downloads&labelColor=0d0d10&color=4d71ff)](https://github.com/tryliner/desktop/releases) [![Platforms](https://img.shields.io/badge/platforms-Windows%20·%20macOS%20·%20Linux-2ec4b6?style=flat-square&labelColor=0d0d10)](https://github.com/tryliner/desktop/releases/latest) [![Discussions](https://img.shields.io/github/discussions/tryliner/desktop?style=flat-square&label=discussions&labelColor=0d0d10&color=3ddc97)](https://github.com/tryliner/desktop/discussions) [![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv10%2Finvites%2Fliner%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=discord&style=flat-square&labelColor=0d0d10&color=5865f2&logo=discord&logoColor=white)](https://discord.gg/liner) [![License](https://img.shields.io/badge/license-source--available-534dff?style=flat-square&labelColor=0d0d10)](./LICENSE)
 
@@ -40,7 +40,21 @@ This branch is the native Rust + GPUI desktop app. The screenshots and release b
 ---
 
 > [!NOTE]
-> Home, Library, Search, Profile and Settings are available in GPUI. Home and Profile include sample content; search matches the built-in collections. The mini-player, queue and speed popup are UI only until a playback controller is connected.
+> **Hearz** est un fork personnel de la branche `rust-gpui` de Liner, rebrandé et enrichi pour un usage personnel. Il conserve l'interface Liner (modifiée, pas refaite) et ajoute :
+>
+> - **Moteur audio réel** (`rodio`, Symphonia) : lecture locale, volume 0–150 %, avertissement oreilles au-delà de 100 %, limiteur anti-agressivité, vitesse 0,5–2,0, seek.
+> - **Écran de démarrage** animé avec barre de progression et statut.
+> - **Marketplace de thèmes et plugins** intégré : filtres Tous / Thèmes / Plugins, installation et désinstallation en un clic, catalogue embarqué (6 thèmes + 3 plugins) et chargement de dossiers/zip/`addon.json` locaux.
+> - **8 thèmes natifs** (dont Obsidienne par défaut) et thèmes fournis par les add-ons, aperçu avant sélection.
+> - **Paroles** : `.lrc`, tags embarqués, fallback LRCLIB avec cache hors-ligne, 4 dispositions (Cinéma, Épuré, Karaoké, Texte), brouillard lumineux, décalage, seek depuis les paroles.
+> - **Overlay de bureau** transparent (392×148), déplaçable, mini-contrôles, barre de progression, watermark et opacité réglables.
+> - **Spotify** : OAuth PKCE (Client ID via configuration/environnement, aucun secret embarqué), bibliothèque, playlists et lecture via extraits 30 s (limite API tierce), cache hors-ligne.
+> - **Mode hors-ligne**, cache local, bibliothèque indexée hors-ligne.
+> - **Interface en français** sur les écrans principaux et les onglets Réglages (Son, Paroles et overlay, Thèmes, Add-ons, Spotify, Documentation, Lecture, Overlay, À propos).
+>
+> Limites connues : le marketplace est local (pas de backend distant) ; Spotify tiers ne diffuse que des extraits de 30 s ; les onglets hérités « Cache et stockage » et l'aperçu multilingue d'« Apparence » restent partiellement en anglais ; la consommation GPU/GPUI reste d'environ 100 Mo au repos.
+>
+> Le reste de ce document décrit la base GPUI d'origine (Liner).
 
 ---
 

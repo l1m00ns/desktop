@@ -27,9 +27,9 @@ const ROW_GAP: Pixels = px(6.);
 const LIST_PADDING: Pixels = px(14.);
 
 const FILTER_TABS: [(Filter, &str, &str, f32); 6] = [
-  (Filter::All, "All", "navigation/all.svg", 63.94),
-  (Filter::Songs, "Songs", "navigation/songs.svg", 87.75),
-  (Filter::Artists, "Artists", "navigation/artists.svg", 89.45),
+  (Filter::All, "Tout", "navigation/all.svg", 63.94),
+  (Filter::Songs, "Titres", "navigation/songs.svg", 87.75),
+  (Filter::Artists, "Artistes", "navigation/artists.svg", 89.45),
   (Filter::Albums, "Albums", "navigation/albums.svg", 95.5),
   (
     Filter::Playlists,
@@ -37,7 +37,7 @@ const FILTER_TABS: [(Filter, &str, &str, f32); 6] = [
     "navigation/playlists.svg",
     100.11,
   ),
-  (Filter::Users, "Users", "navigation/users.svg", 84.81),
+  (Filter::Users, "Profils", "navigation/users.svg", 84.81),
 ];
 
 impl Search {
@@ -112,7 +112,7 @@ impl Search {
         )
       })
       .when(animate_text && switch.upper.opacity > 0., |field| {
-        field.child(line("Search".into(), switch.upper, px(0.)).text_color(colors.muted))
+        field.child(line("Recherche".into(), switch.upper, px(0.)).text_color(colors.muted))
       })
       .when(animate_text && switch.lower.opacity > 0., |field| {
         field.child(line(
@@ -152,7 +152,7 @@ impl Search {
             .id("search-clear")
             .opacity(switch.lower.opacity)
             .role(Role::Button)
-            .aria_label("Clear search")
+            .aria_label("Effacer la recherche")
             .size(px(19.))
             .flex_shrink_0()
             .group("clear-search")
@@ -224,7 +224,7 @@ impl Search {
           .pt(px(2.))
           .child(
             motion
-              .label("Recent searches")
+              .label("Recherches récentes")
               .text_size(px(13.))
               .font_weight(FontWeight::MEDIUM)
               .line_height(px(20.))
@@ -234,7 +234,7 @@ impl Search {
             div()
               .id("clear-history")
               .role(Role::Button)
-              .aria_label("Clear")
+              .aria_label("Effacer")
               .text_size(px(12.))
               .line_height(px(20.))
               .text_color(colors.muted)
@@ -248,7 +248,7 @@ impl Search {
                     cx.notify();
                   }))
               })
-              .child(motion.label("Clear")),
+              .child(motion.label("Effacer")),
           ),
       )
       .child(
@@ -319,7 +319,7 @@ impl Search {
         div()
           .id(("remove", index))
           .role(Role::Button)
-          .aria_label("Remove")
+          .aria_label("Retirer")
           .size(px(28.))
           .flex()
           .items_center()
@@ -371,14 +371,14 @@ impl Search {
           .gap(px(6.))
           .child(
             motion
-              .label("No results found")
+              .label("Aucun résultat")
               .line_height(px(21.))
               .text_size(px(14.))
               .font_weight(FontWeight::MEDIUM),
           )
           .child(
             motion
-              .label("Try another search term.")
+              .label("Essayez un autre terme.")
               .line_height(px(18.))
               .text_size(px(12.))
               .text_color(colors.muted),

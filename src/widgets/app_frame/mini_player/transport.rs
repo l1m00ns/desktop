@@ -199,7 +199,7 @@ impl IconButton {
         .focus_visible(|style| style.border_1().border_color(colors.strong))
         .on_click(move |_, window, cx| dispatch(command, window, cx))
     } else {
-      button.aria_description("Unavailable")
+      button.aria_description("Indisponible")
     }
   }
 }
@@ -232,9 +232,9 @@ pub(super) fn row(
     ..IconButton::new(
       "mini-shuffle",
       if snapshot.shuffle {
-        "Shuffle on"
+        "Aléatoire activé"
       } else {
-        "Shuffle off"
+        "Aléatoire désactivé"
       },
       "player/shuffle.svg",
       Command::Shuffle,
@@ -246,7 +246,7 @@ pub(super) fn row(
     glyph: 20.,
     ..IconButton::new(
       "mini-previous",
-      "Previous track",
+      "Morceau précédent",
       "settings/shortcuts/SkipPrevious.svg",
       Command::Previous,
       snapshot.can_skip_previous,
@@ -257,16 +257,16 @@ pub(super) fn row(
     glyph: 20.,
     ..IconButton::new(
       "mini-next",
-      "Next track",
+      "Morceau suivant",
       "settings/shortcuts/SkipNext.svg",
       Command::Next,
       snapshot.can_skip_next,
     )
   };
   let (label, glyph) = match snapshot.repeat {
-    RepeatMode::Off => ("Repeat off", "player/repeat.svg"),
-    RepeatMode::All => ("Repeat all", "player/repeat.svg"),
-    RepeatMode::One => ("Repeat one", "player/repeat-one.svg"),
+    RepeatMode::Off => ("Répétition désactivée", "player/repeat.svg"),
+    RepeatMode::All => ("Tout répéter", "player/repeat.svg"),
+    RepeatMode::One => ("Répéter le morceau", "player/repeat-one.svg"),
   };
   let repeat = IconButton {
     dot: snapshot.repeat != RepeatMode::Off,
@@ -327,7 +327,7 @@ fn play_button(
     window,
     cx,
   );
-  let label = if snapshot.playing { "Pause" } else { "Play" };
+  let label = if snapshot.playing { "Pause" } else { "Lecture" };
   // keep the morph alive under the loading ring
   let endpoint = if snapshot.playing { 1. } else { 0. };
   let morph_progress = spring(
@@ -381,9 +381,9 @@ fn play_button(
       }),
   );
   let playback = if snapshot.loading {
-    playback.aria_description("Loading playback")
+    playback.aria_description("Chargement de la lecture")
   } else if !snapshot.can_play {
-    playback.aria_description("Unavailable")
+    playback.aria_description("Indisponible")
   } else {
     playback
   };
@@ -441,7 +441,7 @@ pub(super) fn trailing(
     accent_dot: snapshot.equalizer_override.then_some(dot),
     ..IconButton::new(
       "mini-equalizer",
-      "Equalizer",
+      "Égaliseur",
       if snapshot.equalizer_active {
         "player/equalizer-active.svg"
       } else {
@@ -456,7 +456,7 @@ pub(super) fn trailing(
     accent_dot: snapshot.speed_override.then_some(dot),
     ..IconButton::new(
       "mini-speed",
-      "Speed and Pitch",
+      "Vitesse et hauteur",
       if snapshot.speed_active {
         "player/speed-active.svg"
       } else {
@@ -468,7 +468,7 @@ pub(super) fn trailing(
   };
   let mut queue = IconButton::new(
     "mini-queue",
-    "Queue",
+    "File d'attente",
     "player/queue.svg",
     Command::Queue,
     snapshot.can_open_queue,
@@ -476,7 +476,7 @@ pub(super) fn trailing(
   queue.selected = queue_open;
   let open = IconButton::new(
     "mini-open-player",
-    "Open player",
+    "Ouvrir le lecteur",
     "player/open.svg",
     Command::OpenPlayer,
     snapshot.can_open_player,

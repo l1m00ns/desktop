@@ -24,16 +24,26 @@ pub fn run() -> ExitCode {
     .and_then(|arg| arg.to_str())
   {
     Some("--version") => {
-      println!("liner {}", env!("CARGO_PKG_VERSION"));
+      println!("hearz {}", env!("CARGO_PKG_VERSION"));
       return ExitCode::SUCCESS;
     }
     Some("--print-config") => {
-      println!("LINER_CHANNEL={}", config.channel);
-      println!("VITE_API_URL={}", config.api_url);
-      println!("VITE_COVERS_PROXY_URL={}", config.covers_url);
-      println!("VITE_SHARE_BASE_URL={}", config.share_url);
+      println!("HEARZ_CHANNEL={}", config.channel);
       println!("APP_ID={}", config.app_id());
       println!("DEEP_LINK_SCHEME={DEEP_LINK_SCHEME}");
+      return ExitCode::SUCCESS;
+    }
+    Some("--scan") => {
+      let runtime = crate::features::hearz::init();
+      runtime.start_scan();
+      loop {
+        std::thread::sleep(std::time::Duration::from_millis(120));
+        if !runtime.library_snapshot().is_scanning() {
+          break;
+        }
+      }
+      let snapshot = runtime.library_snapshot();
+      println!("{} morceaux indexés", snapshot.tracks().len());
       return ExitCode::SUCCESS;
     }
     _ => {}
@@ -41,6 +51,7 @@ pub fn run() -> ExitCode {
 
   let title = config.product_name();
   let app_id = config.app_id();
+  crate::features::hearz::init();
   let status = Rc::new(Cell::new(ExitCode::FAILURE));
   let outcome = Rc::clone(&status);
   let application = gpui_platform::application().with_assets(Assets);
@@ -107,7 +118,7 @@ fn open_window(
       cx.update(|cx| cx.activate(true));
     }
     Err(error) => {
-      eprintln!("Could not open the Liner window: {error:#}");
+      eprintln!("Could not open the Hearz window: {error:#}");
       cx.update(|cx| cx.quit());
     }
   })

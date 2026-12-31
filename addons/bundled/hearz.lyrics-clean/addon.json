@@ -1,0 +1,15 @@
+{
+  "id": "hearz.lyrics-clean",
+  "name": "Paroles épurées",
+  "version": "1.0.0",
+  "type": "plugin",
+  "description": "Retire les crédits et les lignes répétées, adoucit le brouillard et resserre les paroles.",
+  "author": "Hearz",
+  "homepage": "https://github.com/hearz/hearz",
+  "entry": "effects.json",
+  "tags": [
+    "paroles",
+    "épuré"
+  ],
+  "hears": ">=0.1.0"
+}

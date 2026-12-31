@@ -14,7 +14,7 @@ use std::{
   time::Duration,
 };
 
-use super::{ACCENT_EASE, Accent, RING_PAD, SWATCH_SIZE, Settings};
+use super::{ACCENT_EASE, RING_PAD, SWATCH_SIZE, Settings};
 
 #[derive(Clone, Copy)]
 struct Color {
@@ -124,7 +124,7 @@ impl Settings {
   ) {
     let color = Color::from_point(pos, bounds);
     self.appearance_preview.picker.color = color;
-    self.accent = Accent::Preset(color.hex());
+    self.choose_accent_hex(color.hex());
     cx.emit(super::super::Changed);
     cx.notify();
   }
@@ -163,10 +163,17 @@ impl Settings {
           .tab_index(0)
           .cursor_pointer()
           .on_click(cx.listener(|view, _, _, cx| {
-            let picker = &mut view.appearance_preview.picker;
-            if !picker.dismiss() {
-              picker.open = true;
-              view.accent = Accent::Preset(picker.color.hex());
+            let picked = {
+              let picker = &mut view.appearance_preview.picker;
+              if picker.dismiss() {
+                None
+              } else {
+                picker.open = true;
+                Some(picker.color.hex())
+              }
+            };
+            if let Some(hex) = picked {
+              view.choose_accent_hex(hex);
               cx.emit(super::super::Changed);
             }
             cx.notify();
@@ -249,9 +256,14 @@ impl Settings {
             cx.listener(|view, _, _, _| view.appearance_preview.picker.dragging = false),
           )
           .on_key_down(cx.listener(|view, event: &KeyDownEvent, _, cx| {
-            let color = &mut view.appearance_preview.picker.color;
-            if color.step(&event.keystroke.key, event.keystroke.modifiers.shift) {
-              view.accent = Accent::Preset(color.hex());
+            let picked = {
+              let color = &mut view.appearance_preview.picker.color;
+              color
+                .step(&event.keystroke.key, event.keystroke.modifiers.shift)
+                .then(|| color.hex())
+            };
+            if let Some(hex) = picked {
+              view.choose_accent_hex(hex);
               cx.emit(super::super::Changed);
               cx.stop_propagation();
               cx.notify();

@@ -78,7 +78,7 @@ pub(super) fn render_with_open(
       )
     });
 
-  let text_width = if !track.local && trailing.is_some() {
+  let text_width = if trailing.is_some() {
     156.
   } else {
     198.
@@ -105,7 +105,7 @@ pub(super) fn render_with_open(
       div()
         .id("mini-explicit")
         .role(Role::Image)
-        .aria_label("Explicit")
+        .aria_label("Explicite")
         .size(px(15.))
         .top(px(-1.))
         .flex_shrink_0()
@@ -170,7 +170,7 @@ pub(super) fn render_with_open(
         .child(title)
         .child(artist),
     )
-    .when(!track.local, |left| left.children(trailing))
+    .when(trailing.is_some(), |left| left.children(trailing))
 }
 
 fn open_player_target(
@@ -184,8 +184,8 @@ fn open_player_target(
       .id(id)
       .role(Role::Button)
       .aria_label(label.map_or_else(
-        || SharedString::from("Open player"),
-        |text| SharedString::from(format!("Open player: {text}")),
+        || SharedString::from("Ouvrir le lecteur"),
+        |text| SharedString::from(format!("Ouvrir le lecteur : {text}")),
       ))
       .tab_index(0)
       .cursor_pointer()
@@ -250,7 +250,7 @@ impl gpui::RenderOnce for ScrollingTitle {
       0.
     };
     let label = match self.open_player {
-      Some(_) => SharedString::from(format!("Open player: {}", self.text)),
+      Some(_) => SharedString::from(format!("Ouvrir le lecteur : {}", self.text)),
       None => self.text.clone(),
     };
     div()
@@ -303,7 +303,7 @@ pub(super) fn like_button(
   action: Option<LikeAction>,
 ) -> AnyElement {
   let enabled = action.is_some();
-  let label = if liked { "Unlike" } else { "Like" };
+  let label = if liked { "Retirer le cœur" } else { "Aimer" };
   let target = if liked {
     page.accent.text
   } else if page.dark() {

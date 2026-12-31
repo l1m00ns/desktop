@@ -1,0 +1,11 @@
+{
+  "tokens": {
+    "--bg": "#0d0806",
+    "--bg-elev": "#1a110d",
+    "--bg-light": "#fbf3ee",
+    "--surface-light": "#fffaf7",
+    "--accent": "#ff7a45",
+    "--accent-light": "#c2410c",
+    "--accent-2": "#ffd166"
+  }
+}

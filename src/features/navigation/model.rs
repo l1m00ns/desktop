@@ -26,9 +26,9 @@ impl Collection {
 
   pub fn title(self) -> &'static str {
     match self {
-      Self::Liked => "Liked Songs",
-      Self::Cached => "Cached songs",
-      Self::Local => "On this device",
+      Self::Liked => "Titres aimés",
+      Self::Cached => "Extraits en cache",
+      Self::Local => "Sur cet appareil",
     }
   }
 

@@ -10,12 +10,12 @@ use super::Settings;
 use crate::shared::motion::{ControlMotion, color_transition};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-const UPDATE: &str = "Check for updates";
+const UPDATE: &str = "Rechercher des mises à jour";
 const LINKS: [(&str, &str); 4] = [
-  ("Channel", "settings/about-telegram.svg"),
+  ("Chaîne", "settings/about-telegram.svg"),
   ("Discord", "settings/about-discord.svg"),
   ("GitHub", "settings/about-github.svg"),
-  ("Website", "settings/about-world-2.svg"),
+  ("Site web", "settings/about-world-2.svg"),
 ];
 
 #[derive(Default)]
@@ -26,10 +26,10 @@ pub(super) struct AboutState {
 
 pub(super) fn matches_query(query: &str) -> bool {
   [
-    "liner",
-    "modern desktop music streaming player with syllable-synced lyrics",
-    "updates & build",
-    "production release · electron 44 · react 19",
+    "hearz",
+    "lecteur de musique de bureau moderne avec paroles synchronisées par syllabe",
+    "mises à jour & build",
+    "version de production · rust · gpui",
   ]
   .iter()
   .any(|text| text.contains(query))
@@ -84,7 +84,7 @@ impl Settings {
     } else {
       c.primary
     };
-    let text = if checking { "Checking…" } else { label };
+    let text = if checking { "Vérification…" } else { label };
     div()
       .id(icon)
       .when(!self.passive_body, |element| element.role(Role::Button))
@@ -157,7 +157,7 @@ impl Settings {
         .px(px(20.))
         .pt(px(2.))
         .text_color(c.muted)
-        .child("No results found");
+        .child("Aucun résultat");
     }
 
     let header = div()
@@ -186,7 +186,7 @@ impl Settings {
               .font_weight(FontWeight::BOLD)
               .text_size(px(22.))
               .line_height(px(22.))
-              .child("Liner"),
+              .child("Hearz"),
           ),
       )
       .child(
@@ -279,7 +279,7 @@ mod tests {
 
   #[test]
   fn about_matches_tagline_and_build_metadata() {
-    for q in ["", "liner", "syllable", "updates", "production release"] {
+    for q in ["", "hearz", "syllabe", "mises à jour", "production"] {
       assert!(matches_query(q));
     }
     assert!(!matches_query("cache"));

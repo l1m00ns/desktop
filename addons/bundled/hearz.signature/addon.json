@@ -1,0 +1,15 @@
+{
+  "id": "hearz.signature",
+  "name": "Signature Hearz",
+  "version": "1.0.0",
+  "type": "plugin",
+  "description": "Remplace le filigrane par « HEARZ · SON NATIF » avec une opacité renforcée.",
+  "author": "Hearz",
+  "homepage": "https://github.com/hearz/hearz",
+  "entry": "effects.json",
+  "tags": [
+    "watermark",
+    "marque"
+  ],
+  "hears": ">=0.1.0"
+}

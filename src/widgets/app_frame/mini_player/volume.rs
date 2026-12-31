@@ -8,19 +8,41 @@ use crate::shared::{motion::ControlMotion, ui::PageContext};
 const DEFAULT_RESTORE: f32 = 0.7;
 const WHEEL_STEP: f32 = 0.04;
 const ARROW_STEP: f32 = 0.05;
+/// Plafond Hearz : 150 % du gain linéaire. Au-delà de 100 % le limiteur lisse les crêtes.
+pub(super) const MAX_GAIN: f32 = 1.5;
 
 pub(super) type SetGain = Rc<dyn Fn(f32, &mut App)>;
 
-fn level(gain: f32) -> f32 {
-  if gain.is_finite() {
-    gain.clamp(0., 1.).sqrt()
+/// Pourcentage affiché (0..=150) pour un gain linéaire.
+pub(super) fn percent(gain: f32) -> f32 {
+  if !gain.is_finite() {
+    return 0.;
+  }
+  let gain = gain.clamp(0., MAX_GAIN);
+  if gain <= 1. {
+    gain.sqrt() * 100.
   } else {
-    0.
+    100. + (gain - 1.) * 100.
   }
 }
 
+/// Gain linéaire pour un pourcentage (0..=150). Courbe psychoacoustique sous 100 %,
+/// pente linéaire au-delà pour que 150 % = 1.5.
+pub(super) fn gain_percent(value: f32) -> f32 {
+  let value = value.clamp(0., 150.);
+  if value <= 100. {
+    (value / 100.).powi(2)
+  } else {
+    1. + (value - 100.) / 100.
+  }
+}
+
+fn level(gain: f32) -> f32 {
+  percent(gain) / 150.
+}
+
 fn gain(level: f32) -> f32 {
-  level.clamp(0., 1.).powi(2)
+  gain_percent(level.clamp(0., 1.) * 150.)
 }
 
 fn mute_target(current: f32, remembered: f32) -> f32 {
@@ -63,7 +85,13 @@ pub(super) fn render(
       apply(gain(next), cx);
     }) as SetFraction
   });
-  let percent = (current * 100.).round();
+  let current_percent = (current * 150.).round();
+  let loud = current * 150. > 100.001;
+  let warning_amber = if page.dark() {
+    rgb(0xfbbf24)
+  } else {
+    rgb(0xb45309)
+  };
   let volume_icon = if current == 0. {
     "mini_player/volume-muted.svg"
   } else if current < 0.33 {
@@ -75,6 +103,7 @@ pub(super) fn render(
   let button = div()
     .id("mini-player-mute")
     .group("mini-player-mute")
+    .relative()
     .w(px(28.))
     .h(px(30.))
     .flex_shrink_0()
@@ -86,18 +115,23 @@ pub(super) fn render(
       svg()
         .path(volume_icon)
         .size(px(18.))
-        .text_color(Rgba {
-          a: if page.dark() { 0.7 } else { 0.65 },
-          ..ink
+        .text_color(if loud {
+          warning_amber
+        } else {
+          Rgba {
+            a: if page.dark() { 0.7 } else { 0.65 },
+            ..ink
+          }
         })
         .when(change.is_some(), |icon| {
-          icon.group_hover("mini-player-mute", move |style| style.text_color(ink))
+          let hover = if loud { warning_amber } else { ink };
+          icon.group_hover("mini-player-mute", move |style| style.text_color(hover))
         }),
     )
     .when_some(change.clone(), |button, change| {
       button
         .role(Role::Button)
-        .aria_label(if current > 0. { "Mute" } else { "Unmute" })
+        .aria_label(if current > 0. { "Couper le son" } else { "Rétablir le son" })
         .cursor_pointer()
         .tab_index(0)
         .press_motion(window, cx)
@@ -114,8 +148,8 @@ pub(super) fn render(
     label: "Volume",
     height: 20.,
     value: current,
-    target: percent / 100.,
-    scale: 100.,
+    target: current,
+    scale: 150.,
     arrow_step: ARROW_STEP,
     drag: Drag::Live,
     on_change: change.clone(),
@@ -124,6 +158,7 @@ pub(super) fn render(
   .render(state.clone(), window, cx);
   div()
     .id("mini-player-volume")
+    .group("mini-player-volume")
     .flex()
     .items_center()
     .gap(px(4.))
@@ -144,7 +179,25 @@ pub(super) fn render(
         }
       })
     })
-    .child(button)
+    .child(
+      button.when(loud, |button| {
+        button.child(
+          div()
+            .id("mini-volume-warning")
+            .role(Role::Label)
+            .aria_label(format!(
+              "Volume à {current_percent:.0} pour cent, attention aux oreilles"
+            ))
+            .absolute()
+            .top(px(2.))
+            .right(px(1.))
+            .text_size(px(9.))
+            .line_height(px(10.))
+            .text_color(warning_amber)
+            .child("⚠"),
+        )
+      }),
+    )
     .child(div().w(px(80.)).child(rail))
 }
 
@@ -154,10 +207,22 @@ mod tests {
 
   #[test]
   fn volume_preserves_the_perceptual_curve() {
-    assert!((level(0.6) * 100.).round() as u32 == 77);
+    assert_eq!(percent(0.6).round() as u32, 77);
     assert!((gain(level(0.6)) - 0.6).abs() < 1e-6);
-    assert_eq!(gain(1.5), 1.);
+    assert!((gain(1.) - 1.5).abs() < 1e-6);
+    assert_eq!(percent(1.5), 150.);
+    assert_eq!(percent(1.0), 100.);
+    assert_eq!(percent(0.), 0.);
     assert_eq!(level(f32::NAN), 0.);
+  }
+
+  #[test]
+  fn linear_region_above_full_scale_reaches_150_percent() {
+    assert!((gain_percent(100.) - 1.).abs() < 1e-6);
+    assert!((gain_percent(120.) - 1.2).abs() < 1e-6);
+    assert!((gain_percent(150.) - 1.5).abs() < 1e-6);
+    assert!((percent(1.2) - 120.).abs() < 1e-4);
+    assert!(gain_percent(150.) <= MAX_GAIN);
   }
 
   #[test]

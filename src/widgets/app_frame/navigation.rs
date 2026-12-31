@@ -26,28 +26,28 @@ pub(super) fn sidebar(
   let actions = [
     (
       "home",
-      "Home",
+      "Accueil",
       "navigation/home.svg",
       NavigationAction::Open(Destination::Home),
       current == Destination::Home,
     ),
     (
       "search",
-      "Search",
+      "Recherche",
       "navigation/search.svg",
       NavigationAction::Toggle(Overlay::Search),
       state.overlay() == Some(Overlay::Search),
     ),
     (
       "library",
-      "Library",
+      "Bibliothèque",
       "navigation/library.svg",
       NavigationAction::Open(Destination::Library),
       current != Destination::Home,
     ),
     (
       "settings",
-      "Settings",
+      "Réglages",
       "navigation/settings.svg",
       NavigationAction::Toggle(Overlay::Settings),
       state.overlay() == Some(Overlay::Settings),
@@ -60,7 +60,7 @@ pub(super) fn sidebar(
   let profile_button = div()
     .id("sidebar-profile")
     .role(Role::Button)
-    .aria_label("Profile")
+    .aria_label("Profil")
     .aria_selected(profile_open)
     .tab_index(0)
     .cursor_pointer()
@@ -84,9 +84,9 @@ pub(super) fn sidebar(
     .gap(px(8.))
     .child(
       div()
-        .id("liner-home")
+        .id("hearz-home")
         .role(Role::Button)
-        .aria_label("Liner home")
+        .aria_label("Accueil Hearz")
         .tab_index(0)
         .cursor_pointer()
         .mb(px(9.))
@@ -194,14 +194,14 @@ pub(super) fn history(
     [
       (
         "history-back",
-        "Back",
+        "Retour",
         "navigation/back.svg",
         NavigationAction::Back,
         state.can_go_back(),
       ),
       (
         "history-forward",
-        "Forward",
+        "Suivant",
         "navigation/forward.svg",
         NavigationAction::Forward,
         state.can_go_forward(),
@@ -298,6 +298,6 @@ fn icon_button(
       .focus_visible(move |style| style.border_1().border_color(foreground))
       .on_click(move |_, window, cx| on_click(window, cx))
   } else {
-    button.aria_description("Unavailable")
+    button.aria_description("Indisponible")
   }
 }

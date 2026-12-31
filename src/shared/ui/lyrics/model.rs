@@ -151,7 +151,7 @@ impl Line {
 
 pub struct Song {
   pub(super) lines: Vec<Line>,
-  pub(super) timed: bool,
+  pub timed: bool,
   pub(super) shift_ms: f64,
 }
 impl Song {

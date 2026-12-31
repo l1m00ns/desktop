@@ -550,6 +550,12 @@ impl Settings {
                   cx,
                 );
                 view.theme = mode;
+                let hearz_mode = match mode {
+                  ThemePreference::System => crate::features::hearz::ThemeMode::System,
+                  ThemePreference::Light => crate::features::hearz::ThemeMode::Light,
+                  ThemePreference::Dark => crate::features::hearz::ThemeMode::Dark,
+                };
+                crate::features::hearz::runtime().update_prefs(|prefs| prefs.mode = hearz_mode);
                 view.colors =
                   super::Palette::new(view.theme.resolve(window.appearance()), view.accent);
                 view.sync_editor_style(window, cx, false);
@@ -653,6 +659,8 @@ impl Settings {
             element.on_click(cx.listener(move |view, _, _, cx| {
               view.appearance_preview.dismiss();
               view.accent = accent;
+              crate::features::hearz::runtime()
+                .update_prefs(|prefs| prefs.use_theme_accent = false);
               cx.emit(super::Changed);
               cx.notify();
             }))

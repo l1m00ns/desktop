@@ -178,7 +178,7 @@ pub(super) fn element(
           .items_center()
           .gap(px(6.))
           .child(div().text_color(accent).child("New!"))
-          .child("Click to configure")
+          .child("Cliquer pour configurer")
           .when(live, |button| {
             button
               .role(Role::Button)
@@ -213,7 +213,7 @@ pub(super) fn element(
                 div()
                   .id("my-wave-hint-hide")
                   .text_color(muted)
-                  .child("Hide")
+                  .child("Masquer")
                   .when(live, |button| {
                     button
                       .role(Role::Button)

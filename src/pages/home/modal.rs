@@ -261,14 +261,14 @@ pub(super) fn wave_settings_modal(
         .line_height(px(21.6))
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(primary)
-        .child(frame.label("Configure My Wave")),
+        .child(frame.label("Configurer ma vague")),
     )
     .child(
       div()
         .text_size(px(13.))
         .line_height(px(18.85))
         .text_color(tertiary)
-        .child(frame.label("Choose a corner of your taste and how fresh the mix feels")),
+        .child(frame.label("Choisissez l'ambiance de votre goût et la fraîcheur de la sélection")),
     );
 
   let auto_chip = div()
@@ -348,7 +348,7 @@ pub(super) fn wave_settings_modal(
             .text_size(px(12.))
             .line_height(px(16.))
             .text_color(tertiary)
-            .child(frame.label("Listen to a few more tracks and your styles will appear here.")),
+            .child(frame.label("Écoutez encore quelques morceaux et vos styles apparaîtront ici.")),
         ),
     );
 
@@ -602,7 +602,7 @@ pub(super) fn wave_settings_modal(
     .child(if active {
       card
         .role(Role::Dialog)
-        .aria_label("Configure My Wave")
+        .aria_label("Configurer ma vague")
         .occlude()
         .focus_trap("wave-settings-dialog", &focus)
         .into_any_element()

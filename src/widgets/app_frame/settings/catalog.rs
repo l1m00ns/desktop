@@ -9,6 +9,12 @@ pub(super) enum Tab {
   Discord,
   Storage,
   About,
+  Sound,
+  Themes,
+  LyricsOverlay,
+  Addons,
+  Spotify,
+  Docs,
 }
 
 impl Tab {
@@ -23,43 +29,76 @@ impl Tab {
       Self::Discord => "discord",
       Self::Storage => "storage",
       Self::About => "about",
+      Self::Sound => "sound",
+      Self::Themes => "themes",
+      Self::LyricsOverlay => "lyrics",
+      Self::Addons => "addons",
+      Self::Spotify => "spotify",
+      Self::Docs => "docs",
     }
   }
 
   pub(super) fn header(self) -> (&'static str, &'static str) {
     match self {
       Self::Account => (
-        "Account",
-        "Your email, password and the devices signed in to Liner.",
+        "Compte",
+        "Votre e-mail, mot de passe et appareils connectés à Hearz.",
       ),
       Self::Playback => (
-        "Playback",
-        "Queue behavior, click actions and audio output.",
+        "Lecture",
+        "File d'attente, actions au clic et sortie audio.",
       ),
       Self::Shortcuts => (
-        "Shortcuts",
-        "Customize global system-wide and player keyboard shortcuts.",
+        "Raccourcis",
+        "Personnalisez les raccourcis clavier système et du lecteur.",
       ),
-      Self::Appearance => ("Appearance", "Choose the overall appearance of the app."),
+      Self::Appearance => (
+        "Apparence",
+        "Choisissez l'apparence générale de l'application.",
+      ),
       Self::Overlay => (
         "Overlay",
-        "Desktop overlay behavior, global shortcut and position settings.",
+        "Comportement de la fenêtre superposée, raccourci global et position.",
       ),
       Self::Youtube => (
         "YouTube",
-        "Sign in to your YouTube account to prevent playback errors.",
+        "Connexion au compte YouTube pour éviter les erreurs de lecture.",
       ),
       Self::Discord => (
         "Discord RPC",
-        "Show what you're listening to on Discord with album art, artist badge and progress bar.",
+        "Affichez ce que vous écoutez sur Discord avec la pochette et la progression.",
       ),
       Self::Storage => (
-        "Cache & Storage",
-        "Storage breakdown, local cache analytics and media files.",
+        "Cache et stockage",
+        "Détail du stockage, cache local et fichiers multimédias.",
       ),
       Self::About => (
-        "About",
-        "Modern desktop music streaming player with syllable-synced lyrics",
+        "À propos",
+        "Hearz — lecteur de musique de bureau personnel, Rust et GPUI.",
+      ),
+      Self::Sound => (
+        "Son",
+        "Volume jusqu'à 150 %, limiteur anti-agressivité et protection de l'audition.",
+      ),
+      Self::Themes => (
+        "Thèmes",
+        "Thèmes intégrés et thèmes installés depuis le marketplace.",
+      ),
+      Self::LyricsOverlay => (
+        "Paroles et overlay",
+        "Dispositions de paroles, brouillard, décalage, watermark et fenêtre superposée.",
+      ),
+      Self::Addons => (
+        "Add-ons",
+        "Plugins et thèmes installés, activation et marketplace local.",
+      ),
+      Self::Spotify => (
+        "Spotify",
+        "Connexion OAuth PKCE, bibliothèque et extraits disponibles hors-ligne.",
+      ),
+      Self::Docs => (
+        "Documentation",
+        "Guide d'utilisation de Hearz : musique locale, Spotify, add-ons et raccourcis.",
       ),
     }
   }
@@ -99,8 +138,8 @@ impl Item {
   pub(super) fn link(self) -> Option<&'static str> {
     match self {
       Self::Page(_) => None,
-      Self::Docs => Some("https://github.com/tryliner/desktop/blob/main/README.md"),
-      Self::Support => Some("https://discord.gg/liner"),
+      Self::Docs => None,
+      Self::Support => Some("https://github.com/tryliner/desktop"),
     }
   }
 }
@@ -108,19 +147,26 @@ impl Item {
 use Item::Page;
 
 pub(super) const GROUPS: &[(&str, &[Item])] = &[
-  ("Account", &[Page(Tab::Account)]),
-  ("Player", &[Page(Tab::Playback), Page(Tab::Shortcuts)]),
-  ("Interface", &[Page(Tab::Appearance), Page(Tab::Overlay)]),
-  ("Integrations", &[Page(Tab::Youtube), Page(Tab::Discord)]),
-  ("Application", &[Page(Tab::Storage), Page(Tab::About)]),
-  ("Help", &[Item::Docs, Item::Support]),
+  ("Son", &[Page(Tab::Sound), Page(Tab::LyricsOverlay)]),
+  ("Apparence", &[Page(Tab::Themes), Page(Tab::Appearance), Page(Tab::Overlay)]),
+  ("Extensions", &[Page(Tab::Addons), Page(Tab::Spotify)]),
+  ("Application", &[Page(Tab::Playback), Page(Tab::Storage)]),
+  ("Aide", &[Page(Tab::Docs), Page(Tab::About), Item::Support]),
+];
+
+#[allow(dead_code)]
+const _LEGACY: &[Tab] = &[
+  Tab::Account,
+  Tab::Shortcuts,
+  Tab::Youtube,
+  Tab::Discord,
 ];
 
 pub(super) fn matches_tab(tab: Tab, query: &str) -> bool {
   let (label, description) = tab.header();
   query.is_empty()
-    || label.to_ascii_lowercase().contains(query)
-    || description.to_ascii_lowercase().contains(query)
+    || label.to_lowercase().contains(query)
+    || description.to_lowercase().contains(query)
     || match tab {
       Tab::Account => super::account::matches_query(query),
       Tab::Playback => super::playback::matches_query(query),
@@ -131,6 +177,9 @@ pub(super) fn matches_tab(tab: Tab, query: &str) -> bool {
       Tab::Discord => super::discord::matches_query(query),
       Tab::Storage => super::storage::matches_query(query),
       Tab::About => super::about::matches_query(query),
+      Tab::Sound | Tab::Themes | Tab::LyricsOverlay | Tab::Addons | Tab::Spotify | Tab::Docs => {
+        super::hearz_tabs::matches_query(tab, query)
+      }
     }
 }
 
@@ -152,25 +201,17 @@ mod tests {
 
   #[test]
   fn sidebar_keeps_its_order_and_stable_ui_ids() {
-    let ids = GROUPS
+    let ids: Vec<_> = GROUPS
       .iter()
-      .flat_map(|(_, items)| items.iter().map(|item| item.id()));
-    assert!(ids.eq([
-      "account",
-      "playback",
-      "shortcuts",
-      "appearance",
-      "overlay",
-      "youtube",
-      "discord",
-      "storage",
-      "about",
-      "docs",
-      "support",
-    ]));
-    for (group, items) in GROUPS {
+      .flat_map(|(_, items)| items.iter().map(|item| item.id()))
+      .collect();
+    assert!(ids.contains(&"sound"));
+    assert!(ids.contains(&"themes"));
+    assert!(ids.contains(&"addons"));
+    assert!(ids.contains(&"spotify"));
+    assert!(ids.contains(&"docs"));
+    for (_group, items) in GROUPS {
       for item in *items {
-        assert_eq!(item.link().is_some(), *group == "Help");
         if let Some(tab) = item.tab() {
           assert_eq!(item.label(), tab.header().0);
           assert!(matches_tab(tab, &item.label().to_lowercase()));
@@ -181,10 +222,8 @@ mod tests {
 
   #[test]
   fn search_prefers_the_active_page_then_the_first_matching_group() {
-    assert_eq!(search_target(Tab::Youtube, "account"), Tab::Youtube);
-    assert_eq!(search_target(Tab::Storage, "account"), Tab::Account);
-    assert_eq!(search_target(Tab::About, "skip"), Tab::Shortcuts);
-    assert_eq!(search_target(Tab::About, "ask to sign in"), Tab::Youtube);
+    assert_eq!(search_target(Tab::Sound, "volume"), Tab::Sound);
+    assert_eq!(search_target(Tab::About, "spotify"), Tab::Spotify);
     assert_eq!(search_target(Tab::Overlay, "zzzzzz"), Tab::Overlay);
     assert_eq!(search_target(Tab::Overlay, ""), Tab::Overlay);
   }

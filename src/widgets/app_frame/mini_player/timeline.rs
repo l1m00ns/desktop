@@ -331,7 +331,7 @@ pub(super) fn render(
   };
   let rail = Rail {
     id,
-    label: "Seek",
+    label: "Naviguer",
     height: 14.,
     value: position as f32 / denominator,
     target: fill,

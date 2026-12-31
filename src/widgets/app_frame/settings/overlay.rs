@@ -6,57 +6,57 @@ use gpui_base::motion::{Easing, Sequence, Transition, transition};
 
 use super::Settings;
 
-const POSITIONS: [&str; 3] = ["Top Left", "Top Middle", "Top Right"];
+const POSITIONS: [&str; 3] = ["En haut à gauche", "En haut au milieu", "En haut à droite"];
 type Row = (&'static str, &'static str);
 const ENABLE: Row = (
-  "Enable overlay",
-  "Show a floating miniature player above other windows.",
+  "Activer l'overlay",
+  "Affiche un mini-lecteur flottant au-dessus des autres fenêtres.",
 );
 const POSITION: Row = (
   "Position",
-  "Choose where the overlay appears on your desktop.",
+  "Choisissez où l'overlay apparaît sur votre bureau.",
 );
 const SHORTCUT: Row = (
-  "Global shortcut",
-  "Toggle the desktop overlay from any application across the system.",
+  "Raccourci global",
+  "Affiche ou masque l'overlay depuis n'importe quelle application.",
 );
 const BEHAVIOR: [(Row, bool); 6] = [
   (
     (
-      "Auto-show on minimize",
-      "Automatically show the overlay when Liner is minimized.",
+      "Afficher automatiquement en mode réduit",
+      "Affiche automatiquement l'overlay quand Hearz est réduit.",
     ),
     true,
   ),
   (
     (
-      "Always on top",
-      "Keep the overlay floating above other windows.",
+      "Toujours au premier plan",
+      "Garde l'overlay au-dessus des autres fenêtres.",
     ),
     true,
   ),
   (
     (
-      "Open when the app is not in focus",
-      "Bring the overlay up whenever the main window loses focus.",
+      "Ouvrir quand l'application n'est pas active",
+      "Affiche l'overlay dès que la fenêtre principale perd le focus.",
     ),
     false,
   ),
   (
     (
-      "Remember position",
-      "Reopen the overlay where you last left it instead of the chosen corner.",
+      "Mémoriser la position",
+      "Rouvre l'overlay au dernier emplacement au lieu du coin choisi.",
     ),
     false,
   ),
   (
-    ("Show lyrics", "Show the line being sung under the overlay."),
+    ("Afficher les paroles", "Affiche la ligne chantée sous l'overlay."),
     true,
   ),
   (
     (
-      "Open the app on double click",
-      "Double click the overlay to bring up the main window.",
+      "Ouvrir l'application au double-clic",
+      "Double-cliquez sur l'overlay pour afficher la fenêtre principale.",
     ),
     true,
   ),
@@ -205,7 +205,7 @@ impl Settings {
     if matches_query(query) {
       list = list.child(group.child(rows));
     } else {
-      list = list.child(div().text_color(c.muted).child("No results found"));
+      list = list.child(div().text_color(c.muted).child("Aucun résultat"));
     }
     if state.unlocked && query.is_empty() {
       let title = "Claude my beloved";
@@ -215,7 +215,7 @@ impl Settings {
       });
       let row = self.setting_row(
         title,
-        "A tiny Claude vibes to your lyrics under the overlay and spins on every new line. Wrote half this app, now dances to the other half.".into(),
+        "Un petit compagnon qui vibre sur vos paroles sous l'overlay et tourne à chaque nouvelle ligne.".into(),
         None, toggle, window, cx,
       );
       list = list.child(
@@ -342,14 +342,14 @@ mod tests {
   fn matches_default_overlay_and_searchable_rows() {
     let state = OverlayState::default();
     assert!(state.enabled && !state.unlocked && !state.mascot);
-    assert_eq!(POSITIONS[state.position], "Top Middle");
+    assert_eq!(POSITIONS[state.position], "En haut au milieu");
     assert_eq!(state.behavior, [true, true, false, false, true, true]);
     for query in [
-      "global shortcut",
-      "double click",
-      "lyrics",
-      "above other windows",
-      "minimize",
+      "raccourci global",
+      "double-clic",
+      "paroles",
+      "autres fenêtres",
+      "réduit",
     ] {
       assert!(matches_query(query), "{query}");
     }

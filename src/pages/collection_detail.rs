@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use gpui::{
   App, Div, FontWeight, IntoElement, RenderOnce, Rgba, Role, SharedString, Window, div,
   linear_color_stop, linear_gradient, prelude::*, px, rgb, svg,
@@ -33,6 +35,8 @@ struct Detail {
   artwork: Option<Artwork>,
   artwork_tint: Rgba,
   tracks: Vec<Track>,
+  source: Rc<Vec<crate::features::hearz::library::Track>>,
+  empty_hint: &'static str,
 }
 
 #[derive(IntoElement)]
@@ -71,14 +75,47 @@ pub fn collection(kind: Collection, motion: Frame, context: PageContext) -> impl
     (Collection::Cached, true) => (stock_art(kind), 0x874732),
     (Collection::Local, true) => (stock_art(kind), 0x355d64),
   };
+  let runtime = crate::features::hearz::runtime();
+  let library = runtime.library_snapshot();
+  let source = match kind {
+    Collection::Liked => library.liked_tracks(),
+    Collection::Cached => library.cached_tracks(),
+    Collection::Local => library.local_tracks(),
+  };
+  let total_ms: u64 = source.iter().map(|track| track.duration_ms).sum();
+  let tracks = source
+    .iter()
+    .map(|track| Track {
+      title: track.title.clone().into(),
+      artist: if track.artist.trim().is_empty() {
+        "Artiste inconnu".into()
+      } else {
+        track.artist.clone().into()
+      },
+      duration: track.display_duration().into(),
+      artwork: None,
+    })
+    .collect();
+  let minutes = total_ms / 60_000;
+  let mut facts: Vec<SharedString> = Vec::new();
+  if minutes > 0 {
+    facts.push(format!("{minutes} min").into());
+  }
+  let empty_hint = match kind {
+    Collection::Liked => "Touchez le cœur d'un morceau pour le retrouver ici.",
+    Collection::Cached => "Les extraits Spotify écoutés apparaissent ici, même hors-ligne.",
+    Collection::Local => "Ajoutez un dossier musical dans Réglages › Stockage puis lancez l'analyse.",
+  };
   CollectionPage {
     detail: Detail {
       title: kind.title().into(),
       byline: None,
-      facts: Vec::new(),
+      facts,
       artwork: Some(artwork),
       artwork_tint: rgb(tint),
-      tracks: Vec::new(),
+      tracks,
+      source: Rc::new(source),
+      empty_hint,
     },
     motion,
     context,
@@ -137,7 +174,7 @@ impl Palette {
         primary_fill: rgb(0xd9dae3),
         primary_ink: rgb(0x4e5060),
         line: gpui::rgba(0x11142516),
-        tint: mix(window.panel, hue, 0.20),
+        tint: mix(window.panel, hue, 0.35),
       }
     }
   }
@@ -163,8 +200,18 @@ impl RenderOnce for CollectionPage {
       facts,
       artwork,
       tracks,
+      source,
+      empty_hint,
       ..
     } = self.detail;
+    let active_id = crate::features::hearz::runtime()
+      .player
+      .snapshot()
+      .track
+      .map(|track| track.id);
+    let has_tracks = !source.is_empty();
+    let play_source = source.clone();
+    let shuffle_source = source.clone();
     let subtitle = metadata(byline, facts, tracks.len());
     let has_cover = artwork.is_some();
     let artwork = artwork.map(|image| {
@@ -237,21 +284,31 @@ impl RenderOnce for CollectionPage {
           .flex()
           .items_center()
           .gap(px(8.))
-          .child(disabled_action(
-            "Play all",
+          .child(action_button(
+            "Tout lire",
             "home/play.svg",
-            Some("Play all"),
+            Some("Tout lire"),
             true,
+            has_tracks,
             &color,
             motion,
+            move |cx| {
+              crate::features::hearz::runtime().play_tracks(&play_source, 0);
+              cx.refresh_windows();
+            },
           ))
-          .child(disabled_action(
-            "Shuffle",
+          .child(action_button(
+            "Aléatoire",
             "library/shuffle.svg",
             None,
             false,
+            has_tracks,
             &color,
             motion,
+            move |cx| {
+              crate::features::hearz::runtime().play_shuffled(&shuffle_source);
+              cx.refresh_windows();
+            },
           )),
       );
     let body = if tracks.is_empty() {
@@ -275,7 +332,16 @@ impl RenderOnce for CollectionPage {
           div()
             .text_size(px(15.))
             .font_weight(FontWeight::MEDIUM)
-            .child(motion.label("No songs yet")),
+            .child(motion.label("Aucun morceau pour l'instant")),
+        )
+        .child(
+          div()
+            .max_w(px(360.))
+            .text_center()
+            .text_size(px(12.5))
+            .line_height(px(18.))
+            .text_color(color.secondary)
+            .child(motion.label(empty_hint)),
         )
     } else {
       div()
@@ -283,6 +349,7 @@ impl RenderOnce for CollectionPage {
         .flex()
         .flex_col()
         .px(px(gutter))
+        .pb(px(24.))
         .child(
           div()
             .flex()
@@ -294,15 +361,19 @@ impl RenderOnce for CollectionPage {
             .border_b_1()
             .border_color(color.line)
             .child(div().w(px(25.)).text_center().child("#"))
-            .child(div().flex_1().child("Title"))
-            .child(div().w(px(52.)).text_right().child("Time")),
+            .child(div().flex_1().child("Titre"))
+            .child(div().w(px(52.)).text_right().child("Durée")),
         )
-        .children(
-          tracks
-            .into_iter()
-            .enumerate()
-            .map(|(index, track)| track_row(index, track, &color, motion)),
-        )
+        .children(tracks.into_iter().enumerate().map(|(index, track)| {
+          let active = source
+            .get(index)
+            .is_some_and(|item| active_id.as_deref() == Some(item.id.as_str()));
+          let queue = source.clone();
+          track_row(index, track, &color, motion, active, move |cx| {
+            crate::features::hearz::runtime().play_tracks(&queue, index);
+            cx.refresh_windows();
+          })
+        }))
     };
     div()
       .id("collection-detail")
@@ -334,24 +405,27 @@ fn metadata(
 
 fn song_count(count: usize) -> String {
   match count {
-    1 => "1 song".into(),
-    _ => format!("{count} songs"),
+    0 => "0 morceau".into(),
+    1 => "1 morceau".into(),
+    _ => format!("{count} morceaux"),
   }
 }
 
-fn disabled_action(
+#[allow(clippy::too_many_arguments)]
+fn action_button(
   label: &'static str,
   icon: &'static str,
   title: Option<&'static str>,
   primary: bool,
+  enabled: bool,
   color: &Palette,
   motion: Frame,
+  on_click: impl Fn(&mut App) + 'static,
 ) -> impl IntoElement {
   div()
     .id(label)
     .role(Role::Button)
     .aria_label(label)
-    .aria_description("Playback is unavailable")
     .h(px(32.))
     .rounded(px(9.))
     .flex()
@@ -366,26 +440,55 @@ fn disabled_action(
     .text_color(color.primary_ink)
     .text_size(px(13.))
     .font_weight(FontWeight::MEDIUM)
+    .when(enabled, |button| {
+      button.cursor_pointer().hover(|style| style.opacity(0.86))
+    })
+    .when(!enabled, |button| button.opacity(0.45))
     .when(title.is_some(), |button| button.px(px(18.)))
     .when(title.is_none(), |button| button.w(px(52.)))
+    .when(enabled, |button| {
+      button.on_click(move |_, _, cx| on_click(cx))
+    })
     .child(svg().path(icon).size(px(16.)).text_color(color.primary_ink))
     .children(title.map(|title| motion.label(title)))
 }
 
-fn track_row(index: usize, track: Track, color: &Palette, motion: Frame) -> Div {
+fn track_row(
+  index: usize,
+  track: Track,
+  color: &Palette,
+  motion: Frame,
+  active: bool,
+  on_click: impl Fn(&mut App) + 'static,
+) -> gpui::Stateful<Div> {
+  let title_color = if active { color.ink } else { color.ink };
   div()
+    .id(("collection-track", index))
+    .role(Role::Button)
+    .tab_index(0)
+    .cursor_pointer()
     .h(px(48.))
     .w_full()
     .flex()
     .items_center()
     .gap(px(12.))
+    .px(px(6.))
+    .mr(px(-6.))
+    .rounded(px(8.))
+    .hover(|style| style.bg(color.affordance))
+    .when(active, |row| row.bg(color.affordance))
     .border_b_1()
     .border_color(color.line)
+    .on_click(move |_, _, cx| on_click(cx))
     .child(
       div()
         .w(px(25.))
         .text_center()
-        .text_color(color.secondary)
+        .text_color(if active {
+          color.primary_ink
+        } else {
+          color.secondary
+        })
         .text_size(px(12.))
         .child((index + 1).to_string()),
     )
@@ -407,6 +510,7 @@ fn track_row(index: usize, track: Track, color: &Palette, motion: Frame) -> Div 
             .text_size(px(14.))
             .line_height(px(18.))
             .font_weight(FontWeight::MEDIUM)
+            .text_color(title_color)
             .child(motion.label(track.title)),
         )
         .child(
@@ -436,8 +540,9 @@ mod tests {
   fn reference_geometry_adapts_to_compact_width() {
     assert_eq!(metrics(860.), (24., 140., 44.));
     assert_eq!(metrics(360.), (16., 92., 32.));
-    assert_eq!(song_count(0), "0 songs");
-    assert_eq!(song_count(1), "1 song");
+    assert_eq!(song_count(0), "0 morceau");
+    assert_eq!(song_count(1), "1 morceau");
+    assert_eq!(song_count(3), "3 morceaux");
   }
 
   #[test]
@@ -450,8 +555,8 @@ mod tests {
       ),
       "Artist · 2026 · 7 tracks · 13 min"
     );
-    assert_eq!(metadata(Some("Owner".into()), vec![], 3), "Owner · 3 songs");
-    assert_eq!(metadata(None, vec![], 0), "0 songs");
+    assert_eq!(metadata(Some("Owner".into()), vec![], 3), "Owner · 3 morceaux");
+    assert_eq!(metadata(None, vec![], 0), "0 morceau");
   }
 
   #[test]
