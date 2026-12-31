@@ -8,6 +8,7 @@ pub mod overlay;
 pub mod player;
 pub mod spotify;
 pub mod spotify_local;
+pub mod spotify_web;
 pub mod themes;
 
 use std::{

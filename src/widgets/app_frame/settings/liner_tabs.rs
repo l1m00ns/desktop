@@ -1189,6 +1189,13 @@ impl super::Settings {
           Some(name) => format!(
             "Connecté en tant que {name} — {playlists} playlist(s), {saved} titre(s) aimé(s), {albums} album(s) en cache hors-ligne."
           ),
+          None if local_import.as_ref().is_some_and(|info| info.account) => {
+            let info = local_import.as_ref().unwrap();
+            format!(
+              "Compte du PC lié via la session Spotify locale — {} titre(s) aimé(s), {} artiste(s) suivi(s), {} album(s) en cache hors-ligne.",
+              info.liked, info.artists, info.albums_loaded
+            )
+          }
           None => "Non connecté. Les extraits publics de 30 s et les recherches publiques restent disponibles.".to_string(),
         },
         None,
@@ -1242,6 +1249,12 @@ impl super::Settings {
           if let Some(pos) = text.find("{}") {
             text.replace_range(pos..pos + 2, &value.to_string());
           }
+        }
+        if info.account {
+          text.push_str(&format!(
+            " · Compte lié : {} titres aimés, {} artistes suivis.",
+            info.liked, info.artists
+          ));
         }
         text
       } else {
@@ -1388,10 +1401,12 @@ impl super::Settings {
       children.push(imported_card);
     }
     children.push(self.liner_note(
-      "Liner utilise OAuth PKCE avec une boucle locale : aucun secret n'est embarqué. \
-         Spotify ne fournit pas de flux audio complet aux applications tierces : les titres \
-         Spotify sont lus via leurs extraits de 30 secondes, mis en cache pour le hors-ligne. \
-         La musique complète reste votre bibliothèque locale.",
+      "L'import se connecte au compte Spotify du client installé sur ce PC (session DPoP \
+         locale, aucun mot de passe) et récupère titres aimés, albums enregistrés, playlists \
+         et artistes suivis, complétés par l'historique d'écoute. Spotify ne fournit pas de \
+         flux audio complet aux applications tierces : les titres Spotify sont lus via leurs \
+         extraits de 30 secondes, mis en cache pour le hors-ligne. La musique complète reste \
+         votre bibliothèque locale.",
     ));
     self.liner_scroll("liner-spotify-scroll", children, cx)
   }

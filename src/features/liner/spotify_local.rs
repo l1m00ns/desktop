@@ -19,6 +19,7 @@ use super::{
   library::{self, Track},
   runtime, write, write_json,
   spotify::{SpotifyAlbum, SpotifyPlaylist, SpotifyTrack},
+  spotify_web::{self, WebAlbum, WebLibrary, WebPlaylist, WebTrack},
 };
 
 pub const EMBED_BASE: &str = "https://open.spotify.com/embed";
@@ -40,6 +41,9 @@ pub struct LocalImportInfo {
   pub tracks: usize,
   pub previews: usize,
   pub covers: usize,
+  pub liked: usize,
+  pub artists: usize,
+  pub account: bool,
 }
 
 fn now_secs() -> u64 {
@@ -519,6 +523,72 @@ struct Enriched {
   albums: Vec<SpotifyAlbum>,
   playlists: Vec<SpotifyPlaylist>,
   covers: HashMap<String, String>,
+  liked: Vec<String>,
+  artists: usize,
+  account: bool,
+}
+
+fn web_track(track: &WebTrack) -> SpotifyTrack {
+  SpotifyTrack {
+    id: track.id.clone(),
+    uri: format!("spotify:track:{}", track.id),
+    title: track.title.clone(),
+    artist: track.artist.clone(),
+    album: track.album.clone(),
+    duration_ms: track.duration_ms,
+    preview_url: None,
+    image_url: track.image_url.clone(),
+    explicit: track.explicit,
+    added_at: track.added_at.clone(),
+  }
+}
+
+fn web_album(album: &WebAlbum) -> SpotifyAlbum {
+  let tracks: Vec<SpotifyTrack> = album
+    .tracks
+    .iter()
+    .map(|track| {
+      let mut out = web_track(track);
+      if out.album.is_empty() {
+        out.album = album.name.clone();
+      }
+      if out.image_url.is_none() {
+        out.image_url = album.image_url.clone();
+      }
+      out
+    })
+    .collect();
+  SpotifyAlbum {
+    id: album.id.clone(),
+    name: album.name.clone(),
+    artist: album.artist.clone(),
+    image_url: album.image_url.clone(),
+    release_date: album.release_date.clone(),
+    tracks,
+  }
+}
+
+fn web_playlist(playlist: &WebPlaylist) -> SpotifyPlaylist {
+  let tracks: Vec<SpotifyTrack> = playlist
+    .tracks
+    .iter()
+    .map(|track| {
+      let mut out = web_track(track);
+      if out.image_url.is_none() {
+        out.image_url = playlist.image_url.clone();
+      }
+      out
+    })
+    .collect();
+  SpotifyPlaylist {
+    id: playlist.id.clone(),
+    name: playlist.name.clone(),
+    description: playlist.description.clone(),
+    owner: playlist.owner.clone(),
+    image_url: playlist.image_url.clone(),
+    track_count: tracks.len(),
+    tracks,
+  }
 }
 
 fn enrich(
@@ -526,6 +596,7 @@ fn enrich(
   http: &reqwest::blocking::Client,
   history: &LocalHistory,
   embed_dir: &Path,
+  web: Option<&WebLibrary>,
 ) -> Enriched {
   let mut albums: Vec<SpotifyAlbum> = Vec::new();
   let mut playlists: Vec<SpotifyPlaylist> = Vec::new();
@@ -533,9 +604,47 @@ fn enrich(
   let mut resolved: HashMap<String, SpotifyTrack> = HashMap::new();
   let mut album_names: HashMap<String, String> = history.track_album.clone();
   let mut album_images: HashMap<String, String> = HashMap::new();
+  let mut liked: Vec<String> = Vec::new();
+  let mut seen_liked: HashSet<String> = HashSet::new();
+  let mut artists = 0usize;
 
+  // Compte Spotify du PC (dbrts → DPoP → Pathfinder) : vrais titres aimés,
+  // albums enregistrés et playlists complètes, sans scraping.
+  if let Some(web) = web {
+    artists = web.artists;
+    for track in &web.liked {
+      let entry = web_track(track);
+      if seen_liked.insert(entry.id.clone()) {
+        liked.push(entry.id.clone());
+      }
+      push_track(&mut order, &mut resolved, entry);
+    }
+    for album in &web.albums {
+      let album = web_album(album);
+      for track in &album.tracks {
+        album_names
+          .entry(track.id.clone())
+          .or_insert_with(|| album.name.clone());
+        push_track(&mut order, &mut resolved, track.clone());
+      }
+      albums.push(album);
+    }
+    for playlist in &web.playlists {
+      let playlist = web_playlist(playlist);
+      for track in &playlist.tracks {
+        push_track(&mut order, &mut resolved, track.clone());
+      }
+      playlists.push(playlist);
+    }
+  }
+
+  // Compléments : albums et playlists seulement écoutés (absents du compte),
+  // lus via les pages embed publiques.
   let album_total = history.album_ids.len().min(MAX_ALBUMS);
   for (index, album_id) in history.album_ids.iter().take(MAX_ALBUMS).enumerate() {
+    if albums.iter().any(|album| album.id == *album_id) {
+      continue;
+    }
     set_stage(
       rt,
       format!("Albums Spotify {}/{}…", index + 1, album_total),
@@ -565,7 +674,9 @@ fn enrich(
       rt,
       format!("Playlists Spotify {}/{}…", index + 1, playlist_total),
     );
-    if albums.iter().any(|album| album.id == *playlist_id) {
+    if albums.iter().any(|album| album.id == *playlist_id)
+      || playlists.iter().any(|playlist| playlist.id == *playlist_id)
+    {
       continue;
     }
     let Some(data) = fetch_embed(http, embed_dir, "playlist", playlist_id) else {
@@ -609,6 +720,82 @@ fn enrich(
     }
   }
 
+  // Extraits de 30 s : les métadonnées viennent de Pathfinder, l'URL d'aperçu
+  // des pages embed (cache disque d'abord, puis réseau).
+  let missing: Vec<String> = order
+    .iter()
+    .filter(|id| {
+      resolved
+        .get(*id)
+        .is_some_and(|track| track.preview_url.is_none())
+    })
+    .cloned()
+    .collect();
+  let missing_total = missing.len();
+  if missing_total > 0 {
+    struct Preview {
+      id: String,
+      preview: Option<String>,
+      image: Option<String>,
+      duration_ms: u64,
+      artist: String,
+    }
+    let workers = missing_total.min(8).max(1);
+    let (sender, receiver) = std::sync::mpsc::channel::<Preview>();
+    std::thread::scope(|scope| {
+      for worker in 0..workers {
+        let sender = sender.clone();
+        let ids: Vec<String> = missing.iter().skip(worker).step_by(workers).cloned().collect();
+        scope.spawn(move || {
+          for track_id in ids {
+            let mut item = Preview {
+              id: track_id.clone(),
+              preview: None,
+              image: None,
+              duration_ms: 0,
+              artist: String::new(),
+            };
+            if let Some(data) = fetch_embed(http, embed_dir, "track", &track_id)
+              && let Some(entity) = embed_entity(&data)
+              && let Some(partial) = track_from_entity(entity, "", None)
+            {
+              item.preview = partial.preview_url;
+              item.image = partial.image_url;
+              item.duration_ms = partial.duration_ms;
+              item.artist = partial.artist;
+            }
+            if sender.send(item).is_err() {
+              break;
+            }
+          }
+        });
+      }
+      drop(sender);
+      let mut done = 0usize;
+      for item in receiver {
+        done += 1;
+        if done % 8 == 0 || done == missing_total {
+          set_stage(rt, format!("Extraits Spotify {done}/{missing_total}…"));
+        }
+        let Some(track) = resolved.get_mut(&item.id) else {
+          continue;
+        };
+        if track.preview_url.is_none() {
+          track.preview_url = item.preview;
+        }
+        if track.image_url.is_none() {
+          track.image_url = item.image;
+        }
+        if track.duration_ms == 0 {
+          track.duration_ms = item.duration_ms;
+        }
+        if track.artist.is_empty() {
+          track.artist = item.artist;
+        }
+      }
+    });
+  }
+
   // Complète les noms d'albums manquants sur les titres issus des playlists.
   for id in &order {
     if let Some(track) = resolved.get_mut(id) {
@@ -627,7 +814,24 @@ fn enrich(
         }
       }
       if let Some(full) = resolved.get(&track.id) {
-        track.album = full.album.clone();
+        if !full.album.is_empty() {
+          track.album = full.album.clone();
+        }
+        if track.preview_url.is_none() {
+          track.preview_url = full.preview_url.clone();
+        }
+        if track.image_url.is_none() {
+          track.image_url = full.image_url.clone();
+        }
+      }
+    }
+  }
+  for album in &mut albums {
+    for track in &mut album.tracks {
+      if track.album.is_empty() {
+        track.album = album.name.clone();
+      }
+      if let Some(full) = resolved.get(&track.id) {
         if track.preview_url.is_none() {
           track.preview_url = full.preview_url.clone();
         }
@@ -645,11 +849,14 @@ fn enrich(
 
   let mut covers: HashMap<String, String> = HashMap::new();
   let mut urls: Vec<String> = Vec::new();
-  for track in &tracks {
-    if let Some(url) = &track.image_url {
-      if !urls.contains(url) {
-        urls.push(url.clone());
-      }
+  for url in tracks
+    .iter()
+    .filter_map(|track| track.image_url.as_ref())
+    .chain(albums.iter().filter_map(|album| album.image_url.as_ref()))
+    .chain(playlists.iter().filter_map(|playlist| playlist.image_url.as_ref()))
+  {
+    if !urls.contains(url) {
+      urls.push(url.clone());
     }
   }
   let cover_total = urls.len().min(MAX_COVERS);
@@ -665,6 +872,9 @@ fn enrich(
     albums,
     playlists,
     covers,
+    liked,
+    artists,
+    account: web.is_some(),
   }
 }
 
@@ -735,19 +945,32 @@ fn merge_into_library(rt: &Liner, enriched: &Enriched) -> (usize, usize) {
     );
     playlist_count += 1;
   }
+  // Les titres aimés du compte Spotify rejoignent « Titres aimés » dans Liner.
+  for id in &enriched.liked {
+    let key = format!("sp-{id}");
+    if present.contains(&key) && !library.is_liked(&key) {
+      library.toggle_like(&key);
+    }
+  }
   library.save(&rt.paths);
   (imported, playlist_count)
+}
+
+fn upgrade_wanted(local_import: Option<&LocalImportInfo>) -> bool {
+  local_import.is_some_and(|info| !info.account) && spotify_web::load_dbrts().is_some()
 }
 
 fn run_import(rt: &Liner, force: bool) -> Result<String, String> {
   if !force {
     let state = rt.spotify.lock().unwrap_or_else(|e| e.into_inner());
-    if state.cache.local_import.is_some() {
+    let local_import = state.cache.local_import.as_ref();
+    if local_import.is_some() && !upgrade_wanted(local_import) {
       return Ok("Import Spotify local déjà effectué.".into());
     }
   }
   let files = discover_history_files();
-  if files.is_empty() {
+  let dbrts = spotify_web::load_dbrts();
+  if files.is_empty() && dbrts.is_none() {
     return Err("Aucune installation de Spotify avec historique trouvée sur ce PC.".into());
   }
   set_stage(rt, "Lecture de l'historique Spotify…".into());
@@ -778,7 +1001,11 @@ fn run_import(rt: &Liner, force: bool) -> Result<String, String> {
       history.track_album.entry(track).or_insert(album);
     }
   }
-  if history.track_ids.is_empty() && history.album_ids.is_empty() && history.playlist_ids.is_empty() {
+  if history.track_ids.is_empty()
+    && history.album_ids.is_empty()
+    && history.playlist_ids.is_empty()
+    && dbrts.is_none()
+  {
     return Err("Historique Spotify vide ou illisible.".into());
   }
 
@@ -790,9 +1017,33 @@ fn run_import(rt: &Liner, force: bool) -> Result<String, String> {
     .map_err(|e| format!("Client HTTP indisponible : {e}"))?;
   let embed_dir = rt.paths.spotify_cache.join("embed");
   let _ = fs::create_dir_all(&embed_dir);
-  let enriched = enrich(rt, &http, &history, &embed_dir);
+
+  // Compte Spotify du client installé : dbrts → DPoP ES256 → jeton → Pathfinder.
+  let mut web_error: Option<String> = None;
+  let web = if dbrts.is_some() {
+    match spotify_web::fetch_account_library(&http, &history.playlist_ids, &history.album_ids, &|msg| {
+      set_stage(rt, msg)
+    }) {
+      Ok(library) => {
+        if !library.username.is_empty() {
+          user = library.username.clone();
+        }
+        Some(library)
+      }
+      Err(error) => {
+        web_error = Some(error);
+        None
+      }
+    }
+  } else {
+    None
+  };
+
+  let enriched = enrich(rt, &http, &history, &embed_dir, web.as_ref());
   if enriched.tracks.is_empty() {
-    return Err("Impossible de récupérer les métadonnées Spotify (hors-ligne ?).".into());
+    return Err(web_error.unwrap_or_else(|| {
+      "Impossible de récupérer les métadonnées Spotify (hors-ligne ?).".into()
+    }));
   }
 
   set_stage(rt, "Fusion dans la bibliothèque Liner…".into());
@@ -808,6 +1059,12 @@ fn run_import(rt: &Liner, force: bool) -> Result<String, String> {
     tracks: enriched.tracks.len(),
     previews: imported,
     covers: enriched.covers.len(),
+    liked: enriched
+      .liked
+      .len()
+      .max(web.as_ref().map_or(0, |library| library.liked_count)),
+    artists: enriched.artists,
+    account: enriched.account,
   };
   {
     let mut state = rt.spotify.lock().unwrap_or_else(|e| e.into_inner());
@@ -820,10 +1077,25 @@ fn run_import(rt: &Liner, force: bool) -> Result<String, String> {
       .map_err(|e| format!("Écriture du cache Spotify : {e}"))?;
     state.cache = cache;
   }
-  Ok(format!(
-    "{} titres, {} albums, {} playlists importés du Spotify de ce PC — {} écoutables en extraits.",
+  let origin = if info.account {
+    format!("du compte Spotify ({})", info.user)
+  } else {
+    "du Spotify de ce PC".to_string()
+  };
+  let mut message = format!(
+    "{} titres, {} albums, {} playlists importés {origin} — {} écoutables en extraits.",
     info.tracks, info.albums_loaded, info.playlists_loaded, imported
-  ))
+  );
+  if info.account {
+    message.push_str(&format!(
+      " {} titres aimés, {} artistes suivis.",
+      info.liked, info.artists
+    ));
+  }
+  if let Some(error) = web_error {
+    message.push_str(&format!(" Compte : {error}"));
+  }
+  Ok(message)
 }
 
 /// Exécute l'import (synchrone) ; utilisé par le thread d'arrière-plan et les tests.
@@ -866,7 +1138,10 @@ impl Liner {
       if state.importing {
         return;
       }
-      if !force && state.cache.local_import.is_some() {
+      if !force
+        && state.cache.local_import.is_some()
+        && !upgrade_wanted(state.cache.local_import.as_ref())
+      {
         return;
       }
     }
@@ -979,8 +1254,9 @@ pub fn auto_import(rt: &Liner) {
   let needs = {
     let state = rt.spotify.lock().unwrap_or_else(|e| e.into_inner());
     state.cache.local_import.is_none()
+      || upgrade_wanted(state.cache.local_import.as_ref())
   };
-  if needs && !discover_history_files().is_empty() {
+  if needs && (!discover_history_files().is_empty() || spotify_web::load_dbrts().is_some()) {
     rt.spotify_import_local(false);
   }
 }
