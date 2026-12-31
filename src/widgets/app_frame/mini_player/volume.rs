@@ -8,7 +8,7 @@ use crate::shared::{motion::ControlMotion, ui::PageContext};
 const DEFAULT_RESTORE: f32 = 0.7;
 const WHEEL_STEP: f32 = 0.04;
 const ARROW_STEP: f32 = 0.05;
-/// Plafond Hearz : 150 % du gain linéaire. Au-delà de 100 % le limiteur lisse les crêtes.
+/// Plafond Liner : 150 % du gain linéaire. Au-delà de 100 % le limiteur lisse les crêtes.
 pub(super) const MAX_GAIN: f32 = 1.5;
 
 pub(super) type SetGain = Rc<dyn Fn(f32, &mut App)>;
@@ -131,7 +131,11 @@ pub(super) fn render(
     .when_some(change.clone(), |button, change| {
       button
         .role(Role::Button)
-        .aria_label(if current > 0. { "Couper le son" } else { "Rétablir le son" })
+        .aria_label(if current > 0. {
+          "Couper le son"
+        } else {
+          "Rétablir le son"
+        })
         .cursor_pointer()
         .tab_index(0)
         .press_motion(window, cx)
@@ -179,25 +183,23 @@ pub(super) fn render(
         }
       })
     })
-    .child(
-      button.when(loud, |button| {
-        button.child(
-          div()
-            .id("mini-volume-warning")
-            .role(Role::Label)
-            .aria_label(format!(
-              "Volume à {current_percent:.0} pour cent, attention aux oreilles"
-            ))
-            .absolute()
-            .top(px(2.))
-            .right(px(1.))
-            .text_size(px(9.))
-            .line_height(px(10.))
-            .text_color(warning_amber)
-            .child("⚠"),
-        )
-      }),
-    )
+    .child(button.when(loud, |button| {
+      button.child(
+        div()
+          .id("mini-volume-warning")
+          .role(Role::Label)
+          .aria_label(format!(
+            "Volume à {current_percent:.0} pour cent, attention aux oreilles"
+          ))
+          .absolute()
+          .top(px(2.))
+          .right(px(1.))
+          .text_size(px(9.))
+          .line_height(px(10.))
+          .text_color(warning_amber)
+          .child("⚠"),
+      )
+    }))
     .child(div().w(px(80.)).child(rail))
 }
 

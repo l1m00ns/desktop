@@ -1,0 +1,16 @@
+{
+  "id": "liner.forest",
+  "name": "Sous-bois",
+  "version": "1.0.0",
+  "type": "theme",
+  "description": "Vert profond et mousse humide, calme et organique.",
+  "author": "Liner",
+  "homepage": "https://github.com/liner/liner",
+  "entry": "theme.json",
+  "tags": [
+    "sombre",
+    "vert",
+    "nature"
+  ],
+  "hears": ">=0.1.0"
+}

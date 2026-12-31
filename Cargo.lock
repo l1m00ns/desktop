@@ -2520,37 +2520,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "hearz"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "directories",
- "futures",
- "gpui",
- "gpui-base",
- "gpui_platform",
- "image",
- "lofty",
- "pollster",
- "rand 0.8.8",
- "raw-window-handle",
- "reqwest",
- "rodio",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "sysinfo",
- "tempfile",
- "tokio",
- "unicode-script",
- "url",
- "walkdir",
- "wgpu",
- "x11rb",
- "zip",
-]
-
-[[package]]
 name = "heck"
 version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3276,6 +3245,37 @@ name = "linebender_resource_handle"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d4a5ff6bcca6c4867b1c4fd4ef63e4db7436ef363e0ad7531d1558856bae64f4"
+
+[[package]]
+name = "liner"
+version = "2.2.0"
+dependencies = [
+ "base64 0.22.1",
+ "directories",
+ "futures",
+ "gpui",
+ "gpui-base",
+ "gpui_platform",
+ "image",
+ "lofty",
+ "pollster",
+ "rand 0.8.8",
+ "raw-window-handle",
+ "reqwest",
+ "rodio",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sysinfo",
+ "tempfile",
+ "tokio",
+ "unicode-script",
+ "url",
+ "walkdir",
+ "wgpu",
+ "x11rb",
+ "zip",
+]
 
 [[package]]
 name = "link-section"

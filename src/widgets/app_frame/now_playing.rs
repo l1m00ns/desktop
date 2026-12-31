@@ -1,29 +1,29 @@
 //! Vue « En cours de lecture » plein cadre : pochettes, transport, paroles
-//! synchronisées (quatre dispositions), volume et watermark Hearz.
+//! synchronisées (quatre dispositions), volume et watermark Liner.
 
 use std::rc::Rc;
 
 use gpui::{
-  App, Context, Entity, FontWeight, IntoElement, Render, Role, SharedString, Window, div, prelude::*,
-  px, rgb,
+  App, Context, Entity, FontWeight, IntoElement, Render, Role, SharedString, Window, div,
+  prelude::*, px, rgb,
 };
 
 use crate::{
-  features::hearz::{self, LyricsLayout, library::Track},
+  features::liner::{self, LyricsLayout, library::Track},
   shared::ui::lyrics::{Lyrics, Seek},
 };
 
 pub struct NowPlaying {
   pub lyrics: Entity<Lyrics>,
   track_id: Option<String>,
-  doc: Option<crate::features::hearz::lyrics::LyricsDoc>,
+  doc: Option<crate::features::liner::lyrics::LyricsDoc>,
   layout: LyricsLayout,
   close: Option<Rc<dyn Fn(&mut App)>>,
 }
 
 impl NowPlaying {
   pub fn new(cx: &mut Context<Self>) -> Self {
-    let prefs = hearz::runtime().prefs();
+    let prefs = liner::runtime().prefs();
     Self {
       lyrics: cx.new(|_| Lyrics::new(crate::shared::ui::lyrics::Song::new(Vec::new()))),
       track_id: None,
@@ -43,7 +43,7 @@ impl NowPlaying {
 
   /// Synchronise les paroles et la position avec le moteur audio.
   pub fn sync(&mut self, cx: &mut Context<Self>) {
-    let runtime = hearz::runtime();
+    let runtime = liner::runtime();
     let playback = runtime.player.snapshot();
     let prefs = runtime.prefs();
     if self.layout != prefs.lyrics_layout {
@@ -55,7 +55,14 @@ impl NowPlaying {
       self.track_id = track_id.clone();
       let doc = track_id
         .as_deref()
-        .and_then(|id| runtime.library_snapshot().tracks().iter().find(|t| t.id == id).cloned())
+        .and_then(|id| {
+          runtime
+            .library_snapshot()
+            .tracks()
+            .iter()
+            .find(|t| t.id == id)
+            .cloned()
+        })
         .and_then(|track: Track| runtime.lyrics_local(&track));
       let song = doc
         .as_ref()
@@ -77,7 +84,7 @@ impl NowPlaying {
   }
 
   fn apply_layout(&mut self, cx: &mut Context<Self>) {
-    let prefs = hearz::runtime().prefs();
+    let prefs = liner::runtime().prefs();
     let layout = self.layout;
     self.lyrics.update(cx, |lyrics, cx| {
       lyrics.set_fog(prefs.lyrics_fog && layout != LyricsLayout::Focus, cx);
@@ -89,7 +96,7 @@ impl NowPlaying {
 impl Render for NowPlaying {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
     self.sync(cx);
-    let runtime = hearz::runtime();
+    let runtime = liner::runtime();
     let appearance = window.appearance();
     let palette = runtime.palette(appearance);
     let playback = runtime.player.snapshot();
@@ -228,7 +235,9 @@ impl Render for NowPlaying {
                   .flex()
                   .items_center()
                   .justify_center()
-                  .when_some(cover, |art, source| art.child(gpui::img(source).size_full())),
+                  .when_some(cover, |art, source| {
+                    art.child(gpui::img(source).size_full())
+                  }),
               )
               .child(
                 div()
@@ -242,7 +251,13 @@ impl Render for NowPlaying {
                       .font_weight(FontWeight::BOLD)
                       .child(title),
                   )
-                  .child(div().truncate().text_size(px(14.)).text_color(muted).child(artist))
+                  .child(
+                    div()
+                      .truncate()
+                      .text_size(px(14.))
+                      .text_color(muted)
+                      .child(artist),
+                  )
                   .when(!album.is_empty(), |col| {
                     col.child(
                       div()
@@ -287,11 +302,11 @@ impl Render for NowPlaying {
                     playback.shuffle,
                     palette,
                     move |_| {
-                      hearz::runtime().player.toggle_shuffle();
+                      liner::runtime().player.toggle_shuffle();
                     },
                   ))
                   .child(transport_button("⏮", false, palette, move |_| {
-                    hearz::runtime().player.previous();
+                    liner::runtime().player.previous();
                   }))
                   .child(
                     transport_button(
@@ -300,26 +315,26 @@ impl Render for NowPlaying {
                       palette,
                       move |_| {
                         if !has_track {
-                          let tracks = hearz::runtime().wave_tracks();
+                          let tracks = liner::runtime().wave_tracks();
                           if !tracks.is_empty() {
-                            hearz::runtime().play_shuffled(&tracks);
+                            liner::runtime().play_shuffled(&tracks);
                           }
                         } else {
-                          hearz::runtime().player.toggle_pause();
+                          liner::runtime().player.toggle_pause();
                         }
                       },
                     )
                     .when(false, |b| b),
                   )
                   .child(transport_button("⏭", false, palette, move |_| {
-                    hearz::runtime().player.next();
+                    liner::runtime().player.next();
                   }))
                   .child(transport_button(
                     "↻",
-                    playback.repeat != hearz::player::Repeat::Off,
+                    playback.repeat != liner::player::Repeat::Off,
                     palette,
                     move |_| {
-                      hearz::runtime().player.cycle_repeat();
+                      liner::runtime().player.cycle_repeat();
                     },
                   )),
               )
@@ -352,7 +367,7 @@ impl Render for NowPlaying {
                     .text_color(palette.warning)
                     .child(
                       "Au-dessus de 100 %, le volume peut abîmer l'audition. \
-                       Le limiteur Hearz arrondit les crêtes ; baissez le niveau \
+                       Le limiteur Liner arrondit les crêtes ; baissez le niveau \
                        dès que ça devient désagréable.",
                     ),
                 )
@@ -389,7 +404,10 @@ impl Render for NowPlaying {
                   .children(LyricsLayout::ALL.into_iter().map(|layout| {
                     let active = layout == self.layout;
                     div()
-                      .id(SharedString::from(format!("lyrics-layout-{}", layout.label())))
+                      .id(SharedString::from(format!(
+                        "lyrics-layout-{}",
+                        layout.label()
+                      )))
                       .role(Role::Button)
                       .tab_index(0)
                       .cursor_pointer()
@@ -410,7 +428,7 @@ impl Render for NowPlaying {
                       .when(!active, |chip| chip.bg(palette.surface).text_color(muted))
                       .hover(|style| style.opacity(0.86))
                       .on_click(move |_, _, cx| {
-                        hearz::runtime().update_prefs(|prefs| prefs.lyrics_layout = layout);
+                        liner::runtime().update_prefs(|prefs| prefs.lyrics_layout = layout);
                         cx.refresh_windows();
                       })
                       .child(layout.label())
@@ -447,7 +465,7 @@ fn format_time(ms: u64) -> String {
 fn transport_button(
   glyph: &'static str,
   active: bool,
-  palette: crate::features::hearz::themes::ThemePalette,
+  palette: crate::features::liner::themes::ThemePalette,
   on_click: impl Fn(&mut App) + 'static,
 ) -> gpui::Stateful<gpui::Div> {
   div()
@@ -478,5 +496,5 @@ fn transport_button(
 
 /// Émet la position demandée par un clic sur une ligne de paroles.
 pub fn seek_from_lyrics(event: &Seek) {
-  hearz::runtime().player.seek(event.0.max(0.) as u64);
+  liner::runtime().player.seek(event.0.max(0.) as u64);
 }

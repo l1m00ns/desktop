@@ -78,11 +78,7 @@ pub(super) fn render_with_open(
       )
     });
 
-  let text_width = if trailing.is_some() {
-    156.
-  } else {
-    198.
-  };
+  let text_width = if trailing.is_some() { 156. } else { 198. };
   let title = ScrollingTitle {
     text: track.title.clone(),
     width: text_width,

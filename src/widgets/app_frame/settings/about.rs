@@ -26,7 +26,7 @@ pub(super) struct AboutState {
 
 pub(super) fn matches_query(query: &str) -> bool {
   [
-    "hearz",
+    "liner",
     "lecteur de musique de bureau moderne avec paroles synchronisées par syllabe",
     "mises à jour & build",
     "version de production · rust · gpui",
@@ -186,7 +186,7 @@ impl Settings {
               .font_weight(FontWeight::BOLD)
               .text_size(px(22.))
               .line_height(px(22.))
-              .child("Hearz"),
+              .child("Liner"),
           ),
       )
       .child(
@@ -279,7 +279,7 @@ mod tests {
 
   #[test]
   fn about_matches_tagline_and_build_metadata() {
-    for q in ["", "hearz", "syllabe", "mises à jour", "production"] {
+    for q in ["", "liner", "syllabe", "mises à jour", "production"] {
       assert!(matches_query(q));
     }
     assert!(!matches_query("cache"));

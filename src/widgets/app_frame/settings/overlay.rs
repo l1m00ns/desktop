@@ -24,7 +24,7 @@ const BEHAVIOR: [(Row, bool); 6] = [
   (
     (
       "Afficher automatiquement en mode réduit",
-      "Affiche automatiquement l'overlay quand Hearz est réduit.",
+      "Affiche automatiquement l'overlay quand Liner est réduit.",
     ),
     true,
   ),
@@ -50,7 +50,10 @@ const BEHAVIOR: [(Row, bool); 6] = [
     false,
   ),
   (
-    ("Afficher les paroles", "Affiche la ligne chantée sous l'overlay."),
+    (
+      "Afficher les paroles",
+      "Affiche la ligne chantée sous l'overlay.",
+    ),
     true,
   ),
   (

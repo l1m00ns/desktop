@@ -157,7 +157,7 @@ impl Storage {
     }
     if target.is_symlink() || target.try_exists()? {
       return Err(io::Error::other(
-        "The destination already contains Hearz data. Choose another folder.",
+        "The destination already contains Liner data. Choose another folder.",
       ));
     }
     let bytes = usage(&source)?.bytes;

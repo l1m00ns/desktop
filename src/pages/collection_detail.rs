@@ -35,7 +35,7 @@ struct Detail {
   artwork: Option<Artwork>,
   artwork_tint: Rgba,
   tracks: Vec<Track>,
-  source: Rc<Vec<crate::features::hearz::library::Track>>,
+  source: Rc<Vec<crate::features::liner::library::Track>>,
   empty_hint: &'static str,
 }
 
@@ -75,7 +75,7 @@ pub fn collection(kind: Collection, motion: Frame, context: PageContext) -> impl
     (Collection::Cached, true) => (stock_art(kind), 0x874732),
     (Collection::Local, true) => (stock_art(kind), 0x355d64),
   };
-  let runtime = crate::features::hearz::runtime();
+  let runtime = crate::features::liner::runtime();
   let library = runtime.library_snapshot();
   let source = match kind {
     Collection::Liked => library.liked_tracks(),
@@ -104,7 +104,9 @@ pub fn collection(kind: Collection, motion: Frame, context: PageContext) -> impl
   let empty_hint = match kind {
     Collection::Liked => "Touchez le cœur d'un morceau pour le retrouver ici.",
     Collection::Cached => "Les extraits Spotify écoutés apparaissent ici, même hors-ligne.",
-    Collection::Local => "Ajoutez un dossier musical dans Réglages › Stockage puis lancez l'analyse.",
+    Collection::Local => {
+      "Ajoutez un dossier musical dans Réglages › Stockage puis lancez l'analyse."
+    }
   };
   CollectionPage {
     detail: Detail {
@@ -204,7 +206,7 @@ impl RenderOnce for CollectionPage {
       empty_hint,
       ..
     } = self.detail;
-    let active_id = crate::features::hearz::runtime()
+    let active_id = crate::features::liner::runtime()
       .player
       .snapshot()
       .track
@@ -293,7 +295,7 @@ impl RenderOnce for CollectionPage {
             &color,
             motion,
             move |cx| {
-              crate::features::hearz::runtime().play_tracks(&play_source, 0);
+              crate::features::liner::runtime().play_tracks(&play_source, 0);
               cx.refresh_windows();
             },
           ))
@@ -306,7 +308,7 @@ impl RenderOnce for CollectionPage {
             &color,
             motion,
             move |cx| {
-              crate::features::hearz::runtime().play_shuffled(&shuffle_source);
+              crate::features::liner::runtime().play_shuffled(&shuffle_source);
               cx.refresh_windows();
             },
           )),
@@ -370,7 +372,7 @@ impl RenderOnce for CollectionPage {
             .is_some_and(|item| active_id.as_deref() == Some(item.id.as_str()));
           let queue = source.clone();
           track_row(index, track, &color, motion, active, move |cx| {
-            crate::features::hearz::runtime().play_tracks(&queue, index);
+            crate::features::liner::runtime().play_tracks(&queue, index);
             cx.refresh_windows();
           })
         }))
@@ -555,7 +557,10 @@ mod tests {
       ),
       "Artist · 2026 · 7 tracks · 13 min"
     );
-    assert_eq!(metadata(Some("Owner".into()), vec![], 3), "Owner · 3 morceaux");
+    assert_eq!(
+      metadata(Some("Owner".into()), vec![], 3),
+      "Owner · 3 morceaux"
+    );
     assert_eq!(metadata(None, vec![], 0), "0 morceau");
   }
 

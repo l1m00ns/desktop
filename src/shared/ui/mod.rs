@@ -85,7 +85,7 @@ pub struct WindowColors {
 }
 
 pub fn window_colors(appearance: WindowAppearance) -> WindowColors {
-  let palette = crate::features::hearz::runtime().palette(appearance);
+  let palette = crate::features::liner::runtime().palette(appearance);
   WindowColors {
     canvas: palette.canvas,
     panel: palette.panel,

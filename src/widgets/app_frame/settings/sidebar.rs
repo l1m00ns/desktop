@@ -373,7 +373,7 @@ impl Settings {
             div()
               .line_height(px(16.))
               .font_weight(FontWeight::MEDIUM)
-              .child("Hearz"),
+              .child("Liner"),
           )
           .child(
             div()

@@ -12,7 +12,7 @@ const FORMATS: &[&str] = &[
   "Song title",
   "Artist - Song",
   "Song - Artist",
-  "Hearz",
+  "Liner",
 ];
 type Row = (&'static str, &'static str);
 const STATUS: Row = (
@@ -43,15 +43,15 @@ const DISPLAY: [Row; 5] = [
 ];
 const BUTTONS: [Row; 3] = [
   (
-    "“Listen on Hearz” button",
-    "Add an interactive button linking to the song on Hearz.",
+    "“Listen on Liner” button",
+    "Add an interactive button linking to the song on Liner.",
   ),
   (
     "Profile link button",
-    "Add a button linking to your Hearz profile.",
+    "Add a button linking to your Liner profile.",
   ),
   (
-    "“Download Hearz” button",
+    "“Download Liner” button",
     "Add an interactive button linking to tryliner.fun to download the app.",
   ),
 ];

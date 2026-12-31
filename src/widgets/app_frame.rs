@@ -3,6 +3,7 @@ mod layout;
 pub(crate) mod mini_player;
 mod navigation;
 mod now_playing;
+mod onboarding;
 mod overlay_anchor;
 mod profile;
 pub(crate) mod queue;
@@ -44,6 +45,7 @@ pub struct AppFrame {
   trace: Option<Rc<trace::FrameTrace>>,
   settings: Entity<settings::Settings>,
   profile: Entity<profile::Profile>,
+  onboarding: Entity<onboarding::Onboarding>,
   profile_focus: FocusHandle,
   overlay: Option<Overlay>,
   search: Entity<search::Search>,
@@ -79,7 +81,7 @@ impl AppFrame {
     let close_session = Rc::clone(&session);
     window.on_window_should_close(cx, move |window, _| {
       close_session.save(window);
-      crate::features::hearz::runtime().save_prefs();
+      crate::features::liner::runtime().save_prefs();
       true
     });
 
@@ -117,6 +119,7 @@ impl AppFrame {
       )
     });
     cx.observe(&profile, |_, _, cx| cx.notify()).detach();
+    let onboarding = cx.new(onboarding::Onboarding::new);
     let owner = cx.weak_entity();
     cx.spawn(async move |frame, cx| {
       loop {
@@ -124,7 +127,12 @@ impl AppFrame {
           .timer(std::time::Duration::from_millis(200))
           .await;
         if frame
-          .update(cx, |frame, cx| frame.sync_player(cx))
+          .update(cx, |frame, cx| {
+            frame.sync_player(cx);
+            frame
+              .onboarding
+              .update(cx, |onboarding, cx| onboarding.sync(cx));
+          })
           .is_err()
         {
           break;
@@ -133,7 +141,7 @@ impl AppFrame {
     })
     .detach();
     let skip_boot = std::env::var_os("LINER_FRAME_TRACE").is_some()
-      || std::env::var_os("HEARZ_SKIP_BOOT").is_some();
+      || std::env::var_os("LINER_SKIP_BOOT").is_some();
     let boot = (!skip_boot).then(|| boot::Boot::start(cx.reduce_motion()));
     if boot.is_some() {
       cx.spawn(async move |frame, cx| {
@@ -171,6 +179,7 @@ impl AppFrame {
       trace: trace::FrameTrace::from_env(),
       settings,
       profile,
+      onboarding,
       profile_focus,
       overlay: None,
       search,
@@ -199,10 +208,13 @@ impl AppFrame {
         }));
       });
       let lyrics = view.read(cx).lyrics_entity();
-      cx.subscribe(&lyrics, |_, _, event: &crate::shared::ui::lyrics::Seek, cx| {
-        now_playing::seek_from_lyrics(event);
-        cx.refresh_windows();
-      })
+      cx.subscribe(
+        &lyrics,
+        |_, _, event: &crate::shared::ui::lyrics::Seek, cx| {
+          now_playing::seek_from_lyrics(event);
+          cx.refresh_windows();
+        },
+      )
       .detach();
       self.now_playing = Some(view);
     }
@@ -217,11 +229,11 @@ impl AppFrame {
 
   /// Synchronise le mini-lecteur, la file et l'état de lecture avec le moteur audio.
   pub(crate) fn sync_player(&mut self, cx: &mut Context<Self>) {
-    let runtime = crate::features::hearz::runtime();
+    let runtime = crate::features::liner::runtime();
     let playback = runtime.player.snapshot();
     let prefs = runtime.prefs();
     if prefs.overlay_enabled {
-      crate::features::hearz::overlay::ensure(cx);
+      crate::features::liner::overlay::ensure(cx);
     }
     let sig = player_signature(&playback, &prefs);
     if self.player_sig == Some(sig) {
@@ -230,11 +242,7 @@ impl AppFrame {
     self.player_sig = Some(sig);
     let owner = cx.weak_entity();
     self.mini_player = mini_player::snapshot_from(&playback, &prefs, owner);
-    let tracks: Vec<mini_player::TrackDisplay> = playback
-      .queue
-      .iter()
-      .map(queue_track)
-      .collect();
+    let tracks: Vec<mini_player::TrackDisplay> = playback.queue.iter().map(queue_track).collect();
     let current = playback
       .track
       .as_ref()
@@ -267,7 +275,7 @@ impl AppFrame {
     }
     let appearance = self.appearance(window, cx);
     self.search.update(cx, |search, cx| {
-      search.set_open(current == Some(Overlay::Search), appearance, window, cx);
+      search.set_open(false, appearance, window, cx);
     });
     if self.overlay == Some(Overlay::Settings) {
       self
@@ -297,7 +305,6 @@ impl AppFrame {
       }
       Some(Overlay::Settings) => self.overlay_focus.focus(window, cx),
       Some(Overlay::Profile) => self.profile_focus.focus(window, cx),
-      Some(Overlay::Search) => {}
       None => {
         if let Some(focus) = self.previous_focus.take() {
           focus.focus(window, cx);
@@ -311,7 +318,7 @@ impl AppFrame {
   }
 }
 
-fn queue_track(playable: &crate::features::hearz::Playable) -> mini_player::TrackDisplay {
+fn queue_track(playable: &crate::features::liner::Playable) -> mini_player::TrackDisplay {
   let artwork = playable.cover.as_ref().and_then(|cover| {
     let path = std::path::Path::new(cover);
     path
@@ -333,8 +340,8 @@ fn queue_track(playable: &crate::features::hearz::Playable) -> mini_player::Trac
 }
 
 fn player_signature(
-  playback: &crate::features::hearz::player::PlaybackSnapshot,
-  prefs: &crate::features::hearz::Prefs,
+  playback: &crate::features::liner::player::PlaybackSnapshot,
+  prefs: &crate::features::liner::Prefs,
 ) -> u64 {
   use std::hash::{Hash, Hasher};
   let mut hash = std::collections::hash_map::DefaultHasher::new();
@@ -480,6 +487,7 @@ impl Render for AppFrame {
         .update(cx, |view, cx| view.sync_appearance(appearance, cx));
     }
     let colors = window_colors(appearance);
+    let glass = crate::features::liner::runtime().palette(appearance).glass;
     let disk = self
       .settings
       .read(cx)
@@ -493,9 +501,7 @@ impl Render for AppFrame {
     let frame_handle = cx.weak_entity();
     let now = cx.background_executor().now();
     let immediate = self.trace.is_some() || cx.reduce_motion();
-    self
-      .queue
-      .sample(overlay != Some(Overlay::Search), window, cx);
+    self.queue.sample(true, window, cx);
     let page_moving = self.pages.update(Some(destination), now, immediate);
     let dialog = self.dialog.sample(settings_open, window, cx);
     if page_moving {
@@ -527,10 +533,7 @@ impl Render for AppFrame {
     let shortcuts = nav.clone();
     let queue = cx.weak_entity();
     let queue_open = self.queue.open;
-    let boot_overlay = self
-      .boot
-      .as_ref()
-      .map(|boot| boot.render(appearance, cx));
+    let boot_overlay = self.boot.as_ref().map(|boot| boot.render(appearance, cx));
 
     div()
       .relative()
@@ -541,8 +544,38 @@ impl Render for AppFrame {
         frame.rounded(px(12.)).overflow_hidden()
       })
       .when_some(disk, |frame, d| d.paint(frame, |a| window_colors(a).canvas))
+      .when(glass, |frame| {
+        frame
+          .child(
+            div()
+              .absolute()
+              .top(px(-180.))
+              .left(px(-120.))
+              .w(px(540.))
+              .h(px(540.))
+              .rounded_full()
+              .bg(gpui::linear_gradient(
+                135.,
+                gpui::linear_color_stop(gpui::rgba(0x38bdf82e), 0.),
+                gpui::linear_color_stop(gpui::rgba(0x38bdf800), 1.),
+              )),
+          )
+          .child(
+            div()
+              .absolute()
+              .bottom(px(-220.))
+              .right(px(-140.))
+              .w(px(620.))
+              .h(px(620.))
+              .rounded_full()
+              .bg(gpui::linear_gradient(
+                315.,
+                gpui::linear_color_stop(gpui::rgba(0x818cf830), 0.),
+                gpui::linear_color_stop(gpui::rgba(0x818cf800), 1.),
+              )),
+          )
+      })
       .child(layout)
-      .child(self.search.clone())
       .when_some(dialog, |frame, motion| {
         frame.child(settings::dialog(
           self.settings.clone(),
@@ -564,6 +597,7 @@ impl Render for AppFrame {
         })
       })
       .child(self.profile.clone())
+      .child(self.onboarding.clone())
       .when_some(boot_overlay, |frame, boot| frame.child(boot))
       .children(resize_handles(window, custom_titlebar))
       .map(|frame| self.controls.with_shortcuts(frame))
@@ -595,13 +629,13 @@ impl Render for AppFrame {
           && event.keystroke.modifiers == Modifiers::default()
           && event.keystroke.key == "space"
         {
-          crate::features::hearz::runtime().player.toggle_pause();
+          crate::features::liner::runtime().player.toggle_pause();
           cx.stop_propagation();
           return;
         }
         let action = match (event.keystroke.key.as_str(), event.keystroke.modifiers) {
           ("/" | "slash", modifiers) if modifiers == Modifiers::default() && overlay.is_none() => {
-            NavigationAction::Toggle(Overlay::Search)
+            NavigationAction::Open(Destination::Search)
           }
           ("left", modifiers)
             if overlay.is_none()

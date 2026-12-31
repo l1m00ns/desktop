@@ -7,7 +7,7 @@ use gpui::{
 
 use crate::{
   features::{
-    hearz::{self, library::Track},
+    liner::{self, library::Track},
     navigation::{Collection, Destination, Navigation, NavigationAction},
   },
   shared::{
@@ -76,7 +76,7 @@ impl RenderOnce for LibraryPage {
       .floor()
       .max(1.) as u16;
     let motion = self.motion;
-    let runtime = hearz::runtime();
+    let runtime = liner::runtime();
     let dark = runtime.effective_dark(window.appearance());
     let library = runtime.library_snapshot();
     let counts = [
@@ -225,9 +225,10 @@ impl RenderOnce for LibraryPage {
     );
 
     let album_cards = group_cards(
-      albums.into_iter().map(|((album, artist), tracks)| {
-        (album, artist, tracks.len(), tracks)
-      }).collect(),
+      albums
+        .into_iter()
+        .map(|((album, artist), tracks)| (album, artist, tracks.len(), tracks))
+        .collect(),
       columns,
       self.exiting,
       motion,
@@ -308,8 +309,8 @@ fn create_playlist_button(exiting: bool, motion: Frame) -> gpui::Stateful<Div> {
     .hover(|style| style.bg(gpui::rgba(0x88888848)))
     .when(!exiting, |button| {
       button.on_click(|_, _, cx| {
-        let runtime = hearz::runtime();
-        let mut library = hearz::write(&runtime.library);
+        let runtime = liner::runtime();
+        let mut library = liner::write(&runtime.library);
         let count = library.playlists().len() + 1;
         library.create_playlist(&format!("Playlist {count}"));
         library.save(&runtime.paths);
@@ -331,14 +332,17 @@ fn group_cards(
   if groups.is_empty() {
     return empty(empty_label, motion);
   }
-  div().grid().grid_cols(columns).gap(px(GRID_GAP)).children(
-    groups.into_iter().map(|(title, subtitle, count, tracks)| {
+  div()
+    .grid()
+    .grid_cols(columns)
+    .gap(px(GRID_GAP))
+    .children(groups.into_iter().map(|(title, subtitle, count, tracks)| {
       let count_label = match count {
         1 => "1 morceau".to_string(),
         n => format!("{n} morceaux"),
       };
       let initial: String = title.chars().take(1).collect::<String>().to_uppercase();
-      let accent = hearz::runtime().accent_tones(if dark {
+      let accent = liner::runtime().accent_tones(if dark {
         gpui::WindowAppearance::Dark
       } else {
         gpui::WindowAppearance::Light
@@ -353,7 +357,7 @@ fn group_cards(
         .when(!exiting, |card| {
           card.on_click(move |_, _, cx| {
             if !queue.is_empty() {
-              hearz::runtime().play_tracks(&queue, 0);
+              liner::runtime().play_tracks(&queue, 0);
               cx.refresh_windows();
             }
           })
@@ -405,8 +409,7 @@ fn group_cards(
                 }),
             ),
         )
-    }),
-  )
+    }))
 }
 
 pub(super) fn soft_cover(kind: Collection) -> &'static str {

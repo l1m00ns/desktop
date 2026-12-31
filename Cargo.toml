@@ -1,10 +1,10 @@
 [package]
-name = "hearz"
-version = "0.1.0"
+name = "liner"
+version = "2.2.0"
 edition = "2024"
-description = "Hearz — lecteur de musique de bureau natif (Rust + GPUI)"
-authors = ["Hearz"]
-repository = "https://github.com/hearz/hearz"
+description = "Liner — native desktop music player in Rust + GPUI"
+authors = ["hkamori <dev@tryliner.fun>"]
+repository = "https://github.com/tryliner/desktop"
 license-file = "LICENSE"
 publish = false
 

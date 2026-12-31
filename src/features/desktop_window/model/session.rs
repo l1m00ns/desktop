@@ -107,7 +107,7 @@ impl WindowSession {
           include_bytes!("../../../../assets/icon.png"),
           image::ImageFormat::Png,
         )
-        .expect("bundled Hearz icon is a PNG")
+        .expect("bundled Liner icon is a PNG")
         .into_rgba8(),
       )),
       ..Default::default()
@@ -134,7 +134,7 @@ impl WindowSession {
     if let (Some(path), Some(saved)) = (&self.path, self.saved.get())
       && let Err(error) = saved.write(path)
     {
-      eprintln!("Could not save Hearz window state: {error}");
+      eprintln!("Could not save Liner window state: {error}");
     }
   }
 

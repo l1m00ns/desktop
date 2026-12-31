@@ -1,0 +1,15 @@
+{
+  "id": "liner.overlay-zen",
+  "name": "Overlay Zen",
+  "version": "1.0.0",
+  "type": "plugin",
+  "description": "Un overlay plus discret : opacité 82 % et filigrane minimal.",
+  "author": "Liner",
+  "homepage": "https://github.com/liner/liner",
+  "entry": "effects.json",
+  "tags": [
+    "overlay",
+    "discret"
+  ],
+  "hears": ">=0.1.0"
+}

@@ -4,6 +4,7 @@ use gpui::{App, Entity};
 pub enum Destination {
   #[default]
   Home,
+  Search,
   Library,
   Collection(Collection),
 }
@@ -43,7 +44,6 @@ impl Collection {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Overlay {
-  Search,
   Settings,
   Profile,
 }
@@ -194,15 +194,15 @@ mod tests {
   }
 
   #[test]
-  fn search_and_settings_are_mutually_exclusive_and_keep_route_history() {
+  fn search_is_a_route_and_settings_keep_route_history() {
     let mut nav = Navigation::new(Destination::Library);
-    nav.apply(Toggle(Overlay::Search));
-    assert_eq!(nav.overlay(), Some(Overlay::Search));
+    assert!(nav.apply(Open(Destination::Search)));
+    assert_eq!(nav.destination(), Destination::Search);
+    assert!(nav.can_go_back());
     nav.apply(Toggle(Overlay::Settings));
     assert_eq!(nav.overlay(), Some(Overlay::Settings));
-    nav.apply(Toggle(Overlay::Search));
-    nav.apply(Toggle(Overlay::Search));
+    assert!(nav.apply(Back));
+    assert_eq!(nav.destination(), Destination::Library);
     assert_eq!(nav.overlay(), None);
-    assert!(!nav.can_go_back());
   }
 }

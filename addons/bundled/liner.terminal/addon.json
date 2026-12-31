@@ -1,0 +1,17 @@
+{
+  "id": "liner.terminal",
+  "name": "Terminal",
+  "version": "1.0.0",
+  "type": "theme",
+  "description": "Vert phosphore sur noir absolu, pour les puristes du clavier.",
+  "author": "Liner",
+  "homepage": "https://github.com/liner/liner",
+  "entry": "theme.json",
+  "tags": [
+    "sombre",
+    "vert",
+    "mono",
+    "terminal"
+  ],
+  "hears": ">=0.1.0"
+}

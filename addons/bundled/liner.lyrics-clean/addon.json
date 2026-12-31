@@ -1,0 +1,15 @@
+{
+  "id": "liner.lyrics-clean",
+  "name": "Paroles épurées",
+  "version": "1.0.0",
+  "type": "plugin",
+  "description": "Retire les crédits et les lignes répétées, adoucit le brouillard et resserre les paroles.",
+  "author": "Liner",
+  "homepage": "https://github.com/liner/liner",
+  "entry": "effects.json",
+  "tags": [
+    "paroles",
+    "épuré"
+  ],
+  "hears": ">=0.1.0"
+}

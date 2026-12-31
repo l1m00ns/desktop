@@ -320,7 +320,7 @@ impl Settings {
     }
     if show(SIGN_OUT) {
       let desc = match p.on_sign_out {
-        SignOut::Ask => "Hearz asks each time you sign out.",
+        SignOut::Ask => "Liner asks each time you sign out.",
         SignOut::Remove => "Downloaded songs are removed when you sign out.",
         SignOut::Keep => "Songs stay for the next sign-in. Any account reuses the ones it likes.",
       };
@@ -336,7 +336,7 @@ impl Settings {
     if show(CACHE) {
       cache.push(self.row(
         "Songs, lyrics and artwork",
-        "Saved while you listen. Hearz gets them again when needed.".into(),
+        "Saved while you listen. Liner gets them again when needed.".into(),
         None,
         self.size_action(Category::Cache, stats.cache, window, cx),
         window,
@@ -452,7 +452,7 @@ impl Settings {
           }
           .to_string(),
           format!(
-            "Move {} of Hearz media to {}?",
+            "Move {} of Liner media to {}?",
             format_bytes(self.overview.total()),
             destination.display()
           ),
@@ -466,7 +466,7 @@ impl Settings {
       ),
       Screen::Working(title) => (
         title.to_string(),
-        "Keep Hearz open until this finishes.".into(),
+        "Keep Liner open until this finishes.".into(),
       ),
       Screen::Main => unreachable!(),
     };

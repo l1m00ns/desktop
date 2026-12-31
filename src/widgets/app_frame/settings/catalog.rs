@@ -1,5 +1,6 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Tab {
+  General,
   Account,
   Playback,
   Shortcuts,
@@ -20,6 +21,7 @@ pub(super) enum Tab {
 impl Tab {
   fn id(self) -> &'static str {
     match self {
+      Self::General => "general",
       Self::Account => "account",
       Self::Playback => "playback",
       Self::Shortcuts => "shortcuts",
@@ -39,10 +41,12 @@ impl Tab {
   }
 
   pub(super) fn header(self) -> (&'static str, &'static str) {
+    use crate::features::i18n::t;
     match self {
+      Self::General => (t("settings.general"), t("settings.general_desc")),
       Self::Account => (
         "Compte",
-        "Votre e-mail, mot de passe et appareils connectés à Hearz.",
+        "Votre e-mail, mot de passe et appareils connectés à Liner.",
       ),
       Self::Playback => (
         "Lecture",
@@ -74,32 +78,14 @@ impl Tab {
       ),
       Self::About => (
         "À propos",
-        "Hearz — lecteur de musique de bureau personnel, Rust et GPUI.",
+        "Liner — lecteur de musique de bureau personnel, Rust et GPUI.",
       ),
-      Self::Sound => (
-        "Son",
-        "Volume jusqu'à 150 %, limiteur anti-agressivité et protection de l'audition.",
-      ),
-      Self::Themes => (
-        "Thèmes",
-        "Thèmes intégrés et thèmes installés depuis le marketplace.",
-      ),
-      Self::LyricsOverlay => (
-        "Paroles et overlay",
-        "Dispositions de paroles, brouillard, décalage, watermark et fenêtre superposée.",
-      ),
-      Self::Addons => (
-        "Add-ons",
-        "Plugins et thèmes installés, activation et marketplace local.",
-      ),
-      Self::Spotify => (
-        "Spotify",
-        "Connexion OAuth PKCE, bibliothèque et extraits disponibles hors-ligne.",
-      ),
-      Self::Docs => (
-        "Documentation",
-        "Guide d'utilisation de Hearz : musique locale, Spotify, add-ons et raccourcis.",
-      ),
+      Self::Sound => (t("settings.sound"), t("settings.sound_desc")),
+      Self::Themes => (t("settings.themes"), t("settings.themes_desc")),
+      Self::LyricsOverlay => (t("settings.lyrics"), t("settings.lyrics_desc")),
+      Self::Addons => (t("settings.addons"), t("settings.addons_desc")),
+      Self::Spotify => (t("settings.spotify"), t("settings.spotify_desc")),
+      Self::Docs => (t("settings.docs"), t("settings.docs_desc")),
     }
   }
 }
@@ -147,20 +133,19 @@ impl Item {
 use Item::Page;
 
 pub(super) const GROUPS: &[(&str, &[Item])] = &[
+  ("Général", &[Page(Tab::General)]),
   ("Son", &[Page(Tab::Sound), Page(Tab::LyricsOverlay)]),
-  ("Apparence", &[Page(Tab::Themes), Page(Tab::Appearance), Page(Tab::Overlay)]),
+  (
+    "Apparence",
+    &[Page(Tab::Themes), Page(Tab::Appearance), Page(Tab::Overlay)],
+  ),
   ("Extensions", &[Page(Tab::Addons), Page(Tab::Spotify)]),
   ("Application", &[Page(Tab::Playback), Page(Tab::Storage)]),
   ("Aide", &[Page(Tab::Docs), Page(Tab::About), Item::Support]),
 ];
 
 #[allow(dead_code)]
-const _LEGACY: &[Tab] = &[
-  Tab::Account,
-  Tab::Shortcuts,
-  Tab::Youtube,
-  Tab::Discord,
-];
+const _LEGACY: &[Tab] = &[Tab::Account, Tab::Shortcuts, Tab::Youtube, Tab::Discord];
 
 pub(super) fn matches_tab(tab: Tab, query: &str) -> bool {
   let (label, description) = tab.header();
@@ -177,9 +162,13 @@ pub(super) fn matches_tab(tab: Tab, query: &str) -> bool {
       Tab::Discord => super::discord::matches_query(query),
       Tab::Storage => super::storage::matches_query(query),
       Tab::About => super::about::matches_query(query),
-      Tab::Sound | Tab::Themes | Tab::LyricsOverlay | Tab::Addons | Tab::Spotify | Tab::Docs => {
-        super::hearz_tabs::matches_query(tab, query)
-      }
+      Tab::General
+      | Tab::Sound
+      | Tab::Themes
+      | Tab::LyricsOverlay
+      | Tab::Addons
+      | Tab::Spotify
+      | Tab::Docs => super::liner_tabs::matches_query(tab, query),
     }
 }
 

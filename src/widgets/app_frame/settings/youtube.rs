@@ -33,14 +33,14 @@ const ROWS: [Row; 4] = [
   Row {
     section: "Playback",
     title: "Sync library",
-    description: "Show playlists from your YouTube account in the library next to Hearz playlists.",
+    description: "Show playlists from your YouTube account in the library next to Liner playlists.",
     icon: "settings/youtube-playlist-2.svg",
     default_on: true,
   },
   Row {
     section: "Account",
-    title: "Sign out with Hearz",
-    description: "Also sign out of YouTube when you sign out of your Hearz account.",
+    title: "Sign out with Liner",
+    description: "Also sign out of YouTube when you sign out of your Liner account.",
     icon: "settings/youtube-exit.svg",
     default_on: false,
   },

@@ -110,8 +110,8 @@ const QUICK_LIKE_SONG: (&str, &str, &str) = (
   "settings/heart.svg",
 );
 const SHOW_MAIN_WINDOW: (&str, &str, &str) = (
-  "Show Hearz",
-  "Bring the main Hearz window to the front from anywhere.",
+  "Show Liner",
+  "Bring the main Liner window to the front from anywhere.",
   "settings/shortcuts/ExternalLinkLine.svg",
 );
 

@@ -55,7 +55,7 @@ const ROWS: &[(Control, &str, &str)] = &[
   (
     Control::Output,
     "Périphérique de sortie audio",
-    "Choisissez où Hearz diffuse le son.",
+    "Choisissez où Liner diffuse le son.",
   ),
   (
     Control::Pause,
@@ -157,11 +157,7 @@ impl Settings {
         .pb(px(20.))
         .when(!empty, |list| list.child(card))
         .when(empty, |list| {
-          list.child(
-            div()
-              .text_color(self.colors.muted)
-              .child("Aucun résultat"),
-          )
+          list.child(div().text_color(self.colors.muted).child("Aucun résultat"))
         }),
     )
   }

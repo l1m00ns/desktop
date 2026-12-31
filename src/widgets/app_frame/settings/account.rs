@@ -8,7 +8,7 @@ use crate::shared::motion::{
   CONFIRM_SWAP, ControlMotion, PILL_SWAP, TextSwap, color_transition, smooth,
 };
 
-const SIGN_IN: &str = "Sign in to Hearz";
+const SIGN_IN: &str = "Sign in to Liner";
 const SIGNED_OUT: &str = "Not currently signed in to a recognized session.";
 
 // search every locale, including labels embedded in longer strings
@@ -79,7 +79,7 @@ fn fixture(name: &str) -> Option<AccountView> {
   };
   Some(AccountView {
     name: "Fixture Listener",
-    subtitle: "@fixture · in Hearz since January 2024",
+    subtitle: "@fixture · in Liner since January 2024",
     email: "fixture@example.invalid",
     has_password,
     google: (!has_password).then_some("fixture@example.invalid"),
@@ -222,7 +222,7 @@ impl Settings {
 
     let devices = card()
       .child(self.row(
-        "Linux · Hearz 2.2.0",
+        "Linux · Liner 2.2.0",
         "This device · signed in January 1, 2024".into(),
         Some("settings/account-linux.svg"),
         div().text_color(c.muted).child("Now"),

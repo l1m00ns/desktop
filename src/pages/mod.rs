@@ -1,7 +1,9 @@
 mod collection_detail;
 pub(crate) mod home;
 mod library;
+mod search;
 
 pub use collection_detail::collection;
 pub use home::{HomePage, HomeState};
 pub use library::{LibraryPage, LibraryState};
+pub use search::{SearchPage, SearchState};

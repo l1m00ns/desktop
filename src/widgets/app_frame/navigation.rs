@@ -23,31 +23,32 @@ pub(super) fn sidebar(
   let (accent, appearance) = accent;
   let state = navigation.read(cx);
   let current = state.destination();
+  let i18n = crate::features::i18n::t;
   let actions = [
     (
       "home",
-      "Accueil",
+      i18n("nav.home"),
       "navigation/home.svg",
       NavigationAction::Open(Destination::Home),
       current == Destination::Home,
     ),
     (
       "search",
-      "Recherche",
+      i18n("nav.search"),
       "navigation/search.svg",
-      NavigationAction::Toggle(Overlay::Search),
-      state.overlay() == Some(Overlay::Search),
+      NavigationAction::Open(Destination::Search),
+      current == Destination::Search,
     ),
     (
       "library",
-      "Bibliothèque",
+      i18n("nav.library"),
       "navigation/library.svg",
       NavigationAction::Open(Destination::Library),
-      current != Destination::Home,
+      matches!(current, Destination::Library | Destination::Collection(_)),
     ),
     (
       "settings",
-      "Réglages",
+      i18n("nav.settings"),
       "navigation/settings.svg",
       NavigationAction::Toggle(Overlay::Settings),
       state.overlay() == Some(Overlay::Settings),
@@ -84,9 +85,9 @@ pub(super) fn sidebar(
     .gap(px(8.))
     .child(
       div()
-        .id("hearz-home")
+        .id("liner-home")
         .role(Role::Button)
-        .aria_label("Accueil Hearz")
+        .aria_label("Accueil Liner")
         .tab_index(0)
         .cursor_pointer()
         .mb(px(9.))

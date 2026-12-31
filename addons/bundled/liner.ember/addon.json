@@ -1,0 +1,16 @@
+{
+  "id": "liner.ember",
+  "name": "Braise",
+  "version": "1.0.0",
+  "type": "theme",
+  "description": "Orange incandescent et rouge sombre, chaud pour les soirées d'hiver.",
+  "author": "Liner",
+  "homepage": "https://github.com/liner/liner",
+  "entry": "theme.json",
+  "tags": [
+    "sombre",
+    "orange",
+    "chaud"
+  ],
+  "hears": ">=0.1.0"
+}

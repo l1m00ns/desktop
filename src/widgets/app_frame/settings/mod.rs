@@ -5,7 +5,7 @@ mod catalog;
 mod controls;
 mod dialog;
 mod discord;
-mod hearz_tabs;
+mod liner_tabs;
 mod menu_select;
 mod overlay;
 mod playback;
@@ -344,10 +344,10 @@ impl Settings {
     .detach();
     let owner = cx.weak_entity();
     let accent = appearance::Accent::Mono;
-    let theme = match crate::features::hearz::runtime().prefs().mode {
-      crate::features::hearz::ThemeMode::System => ThemePreference::System,
-      crate::features::hearz::ThemeMode::Light => ThemePreference::Light,
-      crate::features::hearz::ThemeMode::Dark => ThemePreference::Dark,
+    let theme = match crate::features::liner::runtime().prefs().mode {
+      crate::features::liner::ThemeMode::System => ThemePreference::System,
+      crate::features::liner::ThemeMode::Light => ThemePreference::Light,
+      crate::features::liner::ThemeMode::Dark => ThemePreference::Dark,
     };
     Self {
       nav,
@@ -406,14 +406,14 @@ impl Settings {
 
   pub(super) fn choose_accent_hex(&mut self, hex: u32) {
     self.accent = Accent::Preset(hex);
-    crate::features::hearz::runtime().update_prefs(|prefs| prefs.use_theme_accent = false);
+    crate::features::liner::runtime().update_prefs(|prefs| prefs.use_theme_accent = false);
   }
 
   pub(super) fn accent_tones(
     &self,
     appearance: WindowAppearance,
   ) -> crate::shared::ui::AccentTones {
-    let runtime = crate::features::hearz::runtime();
+    let runtime = crate::features::liner::runtime();
     if runtime.prefs().use_theme_accent {
       return runtime.accent_tones(appearance);
     }
@@ -764,6 +764,7 @@ impl Settings {
     cx: &mut Context<Self>,
   ) -> Div {
     match tab {
+      Tab::General => self.general(query, window, cx),
       Tab::Account => self.account(query, window, cx),
       Tab::Playback => self.playback(query, window, cx),
       Tab::Shortcuts => self.shortcuts(query, window, cx),

@@ -1,6 +1,6 @@
 <div align="center">
 
-# Hearz
+# Liner
 
 **Lecteur de musique de bureau natif (Rust + GPUI) — bibliothèque locale, Spotify, thèmes, add-ons, overlay et paroles synchronisées.**
 
@@ -40,7 +40,7 @@ This branch is the native Rust + GPUI desktop app. The screenshots and release b
 ---
 
 > [!NOTE]
-> **Hearz** est un fork personnel de la branche `rust-gpui` de Liner, rebrandé et enrichi pour un usage personnel. Il conserve l'interface Liner (modifiée, pas refaite) et ajoute :
+> **Liner** est un fork personnel de la branche `rust-gpui` de Liner, rebrandé et enrichi pour un usage personnel. Il conserve l'interface Liner (modifiée, pas refaite) et ajoute :
 >
 > - **Moteur audio réel** (`rodio`, Symphonia) : lecture locale, volume 0–150 %, avertissement oreilles au-delà de 100 %, limiteur anti-agressivité, vitesse 0,5–2,0, seek.
 > - **Écran de démarrage** animé avec barre de progression et statut.

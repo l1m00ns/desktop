@@ -24,17 +24,17 @@ pub fn run() -> ExitCode {
     .and_then(|arg| arg.to_str())
   {
     Some("--version") => {
-      println!("hearz {}", env!("CARGO_PKG_VERSION"));
+      println!("liner {}", env!("CARGO_PKG_VERSION"));
       return ExitCode::SUCCESS;
     }
     Some("--print-config") => {
-      println!("HEARZ_CHANNEL={}", config.channel);
+      println!("LINER_CHANNEL={}", config.channel);
       println!("APP_ID={}", config.app_id());
       println!("DEEP_LINK_SCHEME={DEEP_LINK_SCHEME}");
       return ExitCode::SUCCESS;
     }
     Some("--scan") => {
-      let runtime = crate::features::hearz::init();
+      let runtime = crate::features::liner::init();
       runtime.start_scan();
       loop {
         std::thread::sleep(std::time::Duration::from_millis(120));
@@ -51,7 +51,7 @@ pub fn run() -> ExitCode {
 
   let title = config.product_name();
   let app_id = config.app_id();
-  crate::features::hearz::init();
+  crate::features::liner::init();
   let status = Rc::new(Cell::new(ExitCode::FAILURE));
   let outcome = Rc::clone(&status);
   let application = gpui_platform::application().with_assets(Assets);
@@ -88,6 +88,7 @@ fn open_window(
     let navigation = cx.new(|_| Navigation::new(initial));
     let home = cx.new(pages::HomeState::new);
     let library = cx.new(|cx| pages::LibraryState::new(cx));
+    let search = cx.new(|cx| pages::SearchState::new(window, cx, app_id));
     let page_navigation = navigation.clone();
     let page = move |layer: &Layer<Destination>, context: PageContext| match layer.key {
       Destination::Home => pages::HomePage {
@@ -95,6 +96,13 @@ fn open_window(
         exiting: layer.exiting,
         motion: layer.frame(),
         context,
+      }
+      .into_any_element(),
+      Destination::Search => pages::SearchPage {
+        state: search.clone(),
+        exiting: layer.exiting,
+        motion: layer.frame(),
+        appearance: context.appearance,
       }
       .into_any_element(),
       Destination::Library => pages::LibraryPage {
@@ -118,7 +126,7 @@ fn open_window(
       cx.update(|cx| cx.activate(true));
     }
     Err(error) => {
-      eprintln!("Could not open the Hearz window: {error:#}");
+      eprintln!("Could not open the Liner window: {error:#}");
       cx.update(|cx| cx.quit());
     }
   })

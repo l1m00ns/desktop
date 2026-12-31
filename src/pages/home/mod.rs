@@ -154,7 +154,7 @@ impl HomeState {
   }
 
   fn toggle_play(&mut self, cx: &mut Context<Self>) {
-    let runtime = crate::features::hearz::runtime();
+    let runtime = crate::features::liner::runtime();
     let snapshot = runtime.player.snapshot();
     if snapshot.track.is_some() {
       runtime.player.toggle_pause();
@@ -166,7 +166,7 @@ impl HomeState {
   }
 
   fn start_wave(&mut self) {
-    let runtime = crate::features::hearz::runtime();
+    let runtime = crate::features::liner::runtime();
     let tracks = runtime.wave_tracks();
     if tracks.is_empty() {
       self.playing = false;
@@ -246,11 +246,13 @@ impl RenderOnce for HomePage {
     let accent = self.context.accent;
 
     let live_playing = {
-      let snapshot = crate::features::hearz::runtime().player.snapshot();
+      let snapshot = crate::features::liner::runtime().player.snapshot();
       snapshot.track.is_some() && snapshot.playing
     };
     if self.state.read(cx).playing != live_playing {
-      self.state.update(cx, |state, _| state.playing = live_playing);
+      self
+        .state
+        .update(cx, |state, _| state.playing = live_playing);
     }
     let (playing, starting, settings_open, hovered_play, hovered_settings, settings_anchor_cell) = {
       let state = self.state.read(cx);

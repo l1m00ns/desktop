@@ -1,0 +1,16 @@
+{
+  "id": "liner.rose",
+  "name": "Rose poudré",
+  "version": "1.0.0",
+  "type": "theme",
+  "description": "Prune nocturne et rose tendre, doux et lumineux.",
+  "author": "Liner",
+  "homepage": "https://github.com/liner/liner",
+  "entry": "theme.json",
+  "tags": [
+    "rose",
+    "doux",
+    "sombre"
+  ],
+  "hears": ">=0.1.0"
+}

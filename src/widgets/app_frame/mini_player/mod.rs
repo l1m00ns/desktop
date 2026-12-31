@@ -52,11 +52,11 @@ pub(crate) struct Snapshot {
 
 /// Construit le snapshot du mini-lecteur depuis l'état réel du moteur audio.
 pub(crate) fn snapshot_from(
-  playback: &crate::features::hearz::player::PlaybackSnapshot,
-  prefs: &crate::features::hearz::Prefs,
+  playback: &crate::features::liner::player::PlaybackSnapshot,
+  prefs: &crate::features::liner::Prefs,
   owner: gpui::WeakEntity<super::AppFrame>,
 ) -> Option<Snapshot> {
-  use crate::features::hearz::{self, player::Repeat as PlayerRepeat};
+  use crate::features::liner::{self, player::Repeat as PlayerRepeat};
 
   let track = playback.track.as_ref()?;
   let artwork = track.cover.as_ref().and_then(|cover| {
@@ -66,13 +66,13 @@ pub(crate) fn snapshot_from(
       .then(|| gpui::ImageSource::from(path.to_path_buf()))
   });
   let liked = {
-    let library = hearz::read(&hearz::runtime().library);
+    let library = liner::read(&liner::runtime().library);
     library.is_liked(&track.id)
   };
   let track_id = track.id.clone();
   let action_owner = owner.clone();
   let dispatch: Dispatch = Rc::new(move |action: Action, cx: &mut App| {
-    let runtime = hearz::runtime();
+    let runtime = liner::runtime();
     match action {
       Action::Transport(command) => match command {
         Command::Shuffle => runtime.player.toggle_shuffle(),
@@ -105,7 +105,7 @@ pub(crate) fn snapshot_from(
         runtime.update_prefs(|prefs| prefs.playback_speed = rate);
       }
       Action::Like => {
-        let mut library = hearz::write(&runtime.library);
+        let mut library = liner::write(&runtime.library);
         library.toggle_like(&track_id);
         library.save(&runtime.paths);
       }
@@ -352,37 +352,41 @@ impl RenderOnce for MiniPlayer {
             .text_color(body_color)
             .child(
               "Le volume dépasse 100 %. Au-delà, le son peut abîmer l'audition : \
-               le limiteur Hearz arrondit les crêtes, mais baissez le niveau si vous \
+               le limiteur Liner arrondit les crêtes, mais baissez le niveau si vous \
                montez plus haut. Le seuil maximum est de 150 %.",
             ),
         )
         .child(
-          div().flex().justify_end().when_some(dismiss, |row, dismiss| {
-            row.child(
-              div()
-                .id("ear-warning-ok")
-                .role(Role::Button)
-                .tab_index(0)
-                .cursor_pointer()
-                .h(px(30.))
-                .px(px(14.))
-                .rounded(px(8.))
-                .flex()
-                .items_center()
-                .text_size(px(12.5))
-                .font_weight(FontWeight::MEDIUM)
-                .bg(action_bg)
-                .text_color(action_fg)
-                .hover(|style| style.opacity(0.9))
-                .on_click(move |_, _, cx| dismiss(cx))
-                .child("J'ai compris, continuer"),
-            )
-          }),
+          div()
+            .flex()
+            .justify_end()
+            .when_some(dismiss, |row, dismiss| {
+              row.child(
+                div()
+                  .id("ear-warning-ok")
+                  .role(Role::Button)
+                  .tab_index(0)
+                  .cursor_pointer()
+                  .h(px(30.))
+                  .px(px(14.))
+                  .rounded(px(8.))
+                  .flex()
+                  .items_center()
+                  .text_size(px(12.5))
+                  .font_weight(FontWeight::MEDIUM)
+                  .bg(action_bg)
+                  .text_color(action_fg)
+                  .hover(|style| style.opacity(0.9))
+                  .on_click(move |_, _, cx| dismiss(cx))
+                  .child("J'ai compris, continuer"),
+              )
+            }),
         )
     });
-    div().relative().child(bar).when_some(warning, |root, warning| {
-      root.child(warning)
-    })
+    div()
+      .relative()
+      .child(bar)
+      .when_some(warning, |root, warning| root.child(warning))
   }
 }
 

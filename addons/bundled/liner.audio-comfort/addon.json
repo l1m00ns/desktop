@@ -1,0 +1,16 @@
+{
+  "id": "liner.audio-comfort",
+  "name": "Confort auditif +",
+  "version": "1.0.0",
+  "type": "plugin",
+  "description": "Abaisse le plafond du limiteur à 85 % et adoucit les attaques pour protéger les oreilles.",
+  "author": "Liner",
+  "homepage": "https://github.com/liner/liner",
+  "entry": "effects.json",
+  "tags": [
+    "audio",
+    "limiteur",
+    "sécurité"
+  ],
+  "hears": ">=0.1.0"
+}
