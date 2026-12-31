@@ -170,9 +170,10 @@ impl RenderOnce for SearchPage {
       )
       .child(
         div()
-          .text_size(px(34.))
+          .font_family(crate::shared::ui::DISPLAY_FONT)
+          .text_size(px(38.))
           .font_weight(gpui::FontWeight::BOLD)
-          .line_height(px(40.))
+          .line_height(px(44.))
           .text_color(palette.foreground)
           .child(t("search.title")),
       )
@@ -188,6 +189,9 @@ impl RenderOnce for SearchPage {
     let input_clear = input.clone();
     let field = div()
       .id("search-field")
+      .w_full()
+      .min_w(px(0.))
+      .overflow_hidden()
       .flex()
       .items_center()
       .gap(px(12.))
@@ -206,6 +210,9 @@ impl RenderOnce for SearchPage {
       .child(
         div()
           .flex_1()
+          .min_w(px(0.))
+          .overflow_hidden()
+          .font_family(crate::shared::ui::UI_FONT)
           .text_size(px(17.))
           .text_color(palette.foreground)
           .child(Input::new(&input)),
@@ -304,6 +311,9 @@ impl RenderOnce for SearchPage {
     div()
       .id("search-page")
       .size_full()
+      .font_family(crate::shared::ui::UI_FONT)
+      .w_full()
+      .min_w(px(0.))
       .overflow_y_scroll()
       .flex()
       .flex_col()

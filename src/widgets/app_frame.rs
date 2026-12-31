@@ -538,6 +538,7 @@ impl Render for AppFrame {
     div()
       .relative()
       .size_full()
+      .font_family(crate::shared::ui::UI_FONT)
       .bg(colors.canvas)
       .text_color(colors.foreground)
       .when(!window.is_maximized() && !window.is_fullscreen(), |frame| {

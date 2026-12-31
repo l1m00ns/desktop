@@ -125,7 +125,7 @@ impl Boot {
       ));
 
     let wordmark = div()
-      .font_family("Roboto Flex Home Lead")
+      .font_family(crate::shared::ui::DISPLAY_FONT)
       .text_size(px(54.))
       .line_height(px(58.))
       .font_weight(gpui::FontWeight::BOLD)

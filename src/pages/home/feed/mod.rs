@@ -330,4 +330,31 @@ pub(super) fn empty(
           .on_click(move |_, window, cx| retry(window, cx)),
       )
     })
+    .when(!failed, |panel| {
+      panel.child(
+        div()
+          .id("home-get-started")
+          .role(Role::Button)
+          .tab_index(0)
+          .cursor_pointer()
+          .mt(px(12.))
+          .h(px(38.))
+          .px(px(18.))
+          .rounded(px(11.))
+          .bg(c.fill)
+          .hover(move |s| s.bg(c.hover))
+          .flex()
+          .items_center()
+          .gap(px(8.))
+          .text_color(c.primary)
+          .text_size(px(13.))
+          .font_weight(FontWeight::SEMIBOLD)
+          .press_motion(window, cx)
+          .child(crate::features::i18n::t("onboard.start"))
+          .on_click(move |_, _, cx| {
+            crate::features::liner::runtime().update_prefs(|p| p.onboarding_done = false);
+            cx.refresh_windows();
+          }),
+      )
+    })
 }

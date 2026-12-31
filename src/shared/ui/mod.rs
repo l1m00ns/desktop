@@ -14,6 +14,8 @@ use gpui::{App, Rgba, WindowAppearance};
 pub const FRAME_INSET: f32 = 6.;
 pub const SIDEBAR_WIDTH: f32 = 56.;
 pub const WAVE_FONT_FAMILY: &str = "Roboto Flex Wave";
+pub const UI_FONT: &str = "Inter";
+pub const DISPLAY_FONT: &str = "Inter Display";
 
 pub fn register_fonts(cx: &mut App) {
   let _ = cx.text_system().add_fonts(vec![
@@ -29,6 +31,22 @@ pub fn register_fonts(cx: &mut App) {
     )),
     Cow::Borrowed(include_bytes!(
       "../../../assets/fonts/RobotoFlex-MixNumber.ttf"
+    )),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/inter/Inter-Regular.ttf"
+    )),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/inter/Inter-Medium.ttf"
+    )),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/inter/Inter-SemiBold.ttf"
+    )),
+    Cow::Borrowed(include_bytes!("../../../assets/fonts/inter/Inter-Bold.ttf")),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/inter/InterDisplay-SemiBold.ttf"
+    )),
+    Cow::Borrowed(include_bytes!(
+      "../../../assets/fonts/inter/InterDisplay-Bold.ttf"
     )),
   ]);
   lyrics::register_fonts(cx);

@@ -182,7 +182,7 @@ impl Settings {
           )
           .child(
             div()
-              .font_family("Montserrat")
+              .font_family(crate::shared::ui::DISPLAY_FONT)
               .font_weight(FontWeight::BOLD)
               .text_size(px(22.))
               .line_height(px(22.))

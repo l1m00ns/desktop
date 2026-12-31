@@ -468,11 +468,7 @@ impl Render for Profile {
       .flex()
       .items_center()
       .justify_center()
-      .font_family(if cfg!(target_os = "linux") {
-        "Inter"
-      } else {
-        "SF Pro Text"
-      })
+      .font_family(crate::shared::ui::UI_FONT)
       .text_size(px(13.))
       .text_color(colors.foreground)
       .child(

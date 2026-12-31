@@ -24,11 +24,7 @@ use crate::shared::{
   ui::{PageContext, WAVE_FONT_FAMILY, spinner},
 };
 
-pub(super) const UI_FONT: &str = if cfg!(target_os = "linux") {
-  "Inter"
-} else {
-  "SF Pro Text"
-};
+pub(super) const UI_FONT: &str = crate::shared::ui::UI_FONT;
 
 const TITLE_TOP_SIZE: f32 = 50.;
 const TITLE_BOTTOM_SIZE: f32 = 80.;

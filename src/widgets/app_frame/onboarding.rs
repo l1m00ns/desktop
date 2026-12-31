@@ -19,7 +19,7 @@ pub(super) struct Onboarding {
 }
 
 impl Onboarding {
-  pub(super) fn new(cx: &mut Context<Self>) -> Self {
+  pub(super) fn new(_cx: &mut Context<Self>) -> Self {
     let prefs = liner::runtime().prefs();
     Self {
       step: 0,
@@ -238,8 +238,9 @@ impl Render for Onboarding {
       .child(step_label)
       .child(
         div()
-          .text_size(px(26.))
-          .line_height(px(32.))
+          .font_family(crate::shared::ui::DISPLAY_FONT)
+          .text_size(px(28.))
+          .line_height(px(34.))
           .font_weight(FontWeight::BOLD)
           .text_color(look.foreground)
           .child(t(title_key(self.step))),
@@ -317,6 +318,7 @@ impl Render for Onboarding {
       .child(primary);
 
     let card = div()
+      .font_family(crate::shared::ui::UI_FONT)
       .w(px(620.))
       .max_w(px(620.))
       .rounded(px(24.))

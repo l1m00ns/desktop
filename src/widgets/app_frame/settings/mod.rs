@@ -18,11 +18,7 @@ mod youtube;
 
 // measure and paint with the same font. the linux fallback for sf pro
 // can be narrower
-const SETTINGS_FONT: &str = if cfg!(target_os = "linux") {
-  "Inter"
-} else {
-  "SF Pro Text"
-};
+const SETTINGS_FONT: &str = crate::shared::ui::UI_FONT;
 
 const SETTINGS_LINE_HEIGHT: f32 = 20.;
 

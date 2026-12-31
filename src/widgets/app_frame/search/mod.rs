@@ -89,7 +89,7 @@ impl Search {
     let fonts = cx.text_system().clone();
     cx.background_executor()
       .spawn(async move {
-        fonts.prewarm_fonts(&[gpui::font("SF Pro Text")]);
+        fonts.prewarm_fonts(&[gpui::font(crate::shared::ui::UI_FONT)]);
       })
       .detach();
     let input = cx.new(|cx| InputState::new(window, cx).placeholder("Rechercher"));
@@ -314,7 +314,7 @@ impl Render for Search {
       .absolute()
       .inset_0()
       .opacity(frame.opacity)
-      .font_family("SF Pro Text")
+      .font_family(crate::shared::ui::UI_FONT)
       .text_color(self.palette.primary)
       .child(div().absolute().inset_0().bg(rgba(0x00000033)))
       .when(self.open, |layer| {
