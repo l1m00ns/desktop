@@ -13,9 +13,9 @@ use crate::{
   shared::ui::{FRAME_INSET, SIDEBAR_WIDTH, WindowColors},
 };
 
-const HEADER_HEIGHT: f32 = 28.;
-const COLUMN_GAP: f32 = 4.;
-const PANEL_RADIUS: f32 = 14.;
+pub(super) const HEADER_HEIGHT: f32 = 28.;
+pub(super) const COLUMN_GAP: f32 = 4.;
+pub(super) const PANEL_RADIUS: f32 = 14.;
 
 pub(super) struct FrameLayout<'a> {
   pub pages: Div,

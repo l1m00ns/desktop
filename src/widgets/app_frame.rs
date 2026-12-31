@@ -470,9 +470,6 @@ impl AppFrame {
 impl Render for AppFrame {
   fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
     let appearance = self.appearance(window, cx);
-    if let Some(boot) = &self.boot {
-      return boot.render(appearance, cx);
-    }
     let profile_anchor = self.anchors.profile.get();
     self
       .profile
@@ -530,6 +527,10 @@ impl Render for AppFrame {
     let shortcuts = nav.clone();
     let queue = cx.weak_entity();
     let queue_open = self.queue.open;
+    let boot_overlay = self
+      .boot
+      .as_ref()
+      .map(|boot| boot.render(appearance, cx));
 
     div()
       .relative()
@@ -563,6 +564,7 @@ impl Render for AppFrame {
         })
       })
       .child(self.profile.clone())
+      .when_some(boot_overlay, |frame, boot| frame.child(boot))
       .children(resize_handles(window, custom_titlebar))
       .map(|frame| self.controls.with_shortcuts(frame))
       .on_key_down(move |event, _, cx| {

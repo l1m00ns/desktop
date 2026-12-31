@@ -3,24 +3,49 @@
 
 use gpui::{
   Context, Div, FontWeight, Role, Window, div, linear_color_stop, linear_gradient, prelude::*, px,
-  rgb,
+  rgb, svg,
 };
 
 use super::catalog::Tab;
 
 pub(super) fn matches_query(tab: Tab, query: &str) -> bool {
   let keywords: &[&str] = match tab {
-    Tab::Sound => &["volume", "limiteur", "oreilles", "gain", "vitesse", "audio", "son"],
-    Tab::Themes => &["thème", "theme", "couleur", "palette", "obsidienne", "aurora"],
-    Tab::LyricsOverlay => &[
-      "paroles", "lyrics", "overlay", "watermark", "brouillard", "décalage", "disposition",
+    Tab::Sound => &[
+      "volume", "limiteur", "oreilles", "gain", "vitesse", "audio", "son",
     ],
-    Tab::Addons => &["addon", "add-on", "plugin", "marketplace", "extension", "thème"],
+    Tab::Themes => &[
+      "thème",
+      "theme",
+      "couleur",
+      "palette",
+      "obsidienne",
+      "aurora",
+    ],
+    Tab::LyricsOverlay => &[
+      "paroles",
+      "lyrics",
+      "overlay",
+      "watermark",
+      "brouillard",
+      "décalage",
+      "disposition",
+    ],
+    Tab::Addons => &[
+      "addon",
+      "add-on",
+      "plugin",
+      "marketplace",
+      "extension",
+      "thème",
+    ],
     Tab::Spotify => &["spotify", "oauth", "streaming", "extraits", "playlist"],
     Tab::Docs => &["documentation", "aide", "guide", "raccourcis", "hors-ligne"],
     _ => &[],
   };
-  query.is_empty() || keywords.iter().any(|k| k.contains(query) || query.contains(k))
+  query.is_empty()
+    || keywords
+      .iter()
+      .any(|k| k.contains(query) || query.contains(k))
 }
 
 const KARAOKE_LAYOUTS: [&str; 4] = ["Cinéma", "Épuré", "Karaoké", "Texte"];
@@ -35,7 +60,12 @@ const OPACITY_VALUES: [f32; 4] = [0.4, 0.6, 0.8, 1.0];
 
 impl super::Settings {
   fn hearz_card(&self) -> Div {
-    div().flex().flex_col().py(px(4.)).bg(self.colors.fill).rounded(px(12.))
+    div()
+      .flex()
+      .flex_col()
+      .py(px(4.))
+      .bg(self.colors.fill)
+      .rounded(px(12.))
   }
 
   fn hearz_scroll(
@@ -133,12 +163,48 @@ impl super::Settings {
       .when(primary, |b| {
         b.bg(colors.accent.fill).text_color(colors.accent.ink)
       })
-      .when(!primary, |b| {
-        b.bg(colors.hover).text_color(colors.primary)
-      })
+      .when(!primary, |b| b.bg(colors.hover).text_color(colors.primary))
       .hover(|style| style.opacity(0.86))
       .on_click(cx.listener(move |view, _, _, cx| action(view, cx)))
       .child(label.into())
+  }
+
+  fn hearz_icon_button(
+    &self,
+    id: &'static str,
+    label: &'static str,
+    icon: &'static str,
+    primary: bool,
+    action: impl Fn(&mut Self, &mut Context<Self>) + 'static,
+    cx: &mut Context<Self>,
+  ) -> gpui::Stateful<Div> {
+    let colors = self.colors;
+    let fg = if primary {
+      colors.accent.ink
+    } else {
+      colors.primary
+    };
+    div()
+      .id(id)
+      .role(Role::Button)
+      .tab_index(0)
+      .cursor_pointer()
+      .h(px(30.))
+      .px(px(12.))
+      .rounded(px(8.))
+      .flex()
+      .items_center()
+      .gap(px(6.))
+      .text_size(px(12.))
+      .font_weight(FontWeight::MEDIUM)
+      .when(primary, |b| {
+        b.bg(colors.accent.fill).text_color(colors.accent.ink)
+      })
+      .when(!primary, |b| b.bg(colors.hover).text_color(colors.primary))
+      .hover(|style| style.opacity(0.86))
+      .on_click(cx.listener(move |view, _, _, cx| action(view, cx)))
+      .child(svg().path(icon).size(px(14.)).text_color(fg))
+      .child(label)
   }
 
   pub(super) fn sound(&self, query: &str, window: &mut Window, cx: &mut Context<Self>) -> Div {
@@ -162,20 +228,30 @@ impl super::Settings {
       .unwrap_or(1);
     let mut card = self.hearz_card();
     if matches_query(Tab::Sound, query) {
-      card = card.child(self.setting_row(
-        "Limiteur anti-agressivité",
-        "Arrondit les crêtes (tanh) et lisse les changements de gain pour un son moins agressif.".into(),
-        None,
-        self.setting_switch("hearz-limiter", prefs.limiter, true, window, cx, |_view, cx| {
-          let runtime = crate::features::hearz::runtime();
-          let next = !runtime.prefs().limiter;
-          runtime.update_prefs(|p| p.limiter = next);
-          runtime.apply_audio_prefs();
-          cx.notify();
-        }),
-        window,
-        cx,
-      ));
+      card = card.child(
+        self.setting_row(
+          "Limiteur anti-agressivité",
+          "Arrondit les crêtes (tanh) et lisse les changements de gain pour un son moins agressif."
+            .into(),
+          None,
+          self.setting_switch(
+            "hearz-limiter",
+            prefs.limiter,
+            true,
+            window,
+            cx,
+            |_view, cx| {
+              let runtime = crate::features::hearz::runtime();
+              let next = !runtime.prefs().limiter;
+              runtime.update_prefs(|p| p.limiter = next);
+              runtime.apply_audio_prefs();
+              cx.notify();
+            },
+          ),
+          window,
+          cx,
+        ),
+      );
       card = card.child(self.setting_row(
         "Plafond du limiteur",
         format!("Niveau maximal laissé passer par le limiteur. Volume actuel : {percent:.0} %."),
@@ -297,7 +373,11 @@ impl super::Settings {
           .px(px(16.))
           .py(px(12.))
           .rounded(px(10.))
-          .bg(if active { self.colors.fill } else { rgb(0x00000000) })
+          .bg(if active {
+            self.colors.fill
+          } else {
+            rgb(0x00000000)
+          })
           .hover(|style| style.bg(self.colors.fill))
           .on_click(cx.listener(move |_view, _, _, cx| {
             crate::features::hearz::runtime().update_prefs(|p| p.theme_id = id.clone());
@@ -379,7 +459,11 @@ impl super::Settings {
         cx,
       )
     } else {
-      self.hearz_scroll("hearz-themes-scroll", [self.hearz_note("Aucun résultat.")], cx)
+      self.hearz_scroll(
+        "hearz-themes-scroll",
+        [self.hearz_note("Aucun résultat.")],
+        cx,
+      )
     }
   }
 
@@ -405,28 +489,30 @@ impl super::Settings {
       .unwrap_or(1);
     let mut card = self.hearz_card();
     if matches_query(Tab::LyricsOverlay, query) {
-      card = card.child(self.setting_row(
-        "Disposition des paroles",
-        "Quatre rendus pour la vue « En cours de lecture » : cinéma, épuré, karaoké ou texte."
-          .into(),
-        None,
-        self.setting_segments(
-          "hearz-lyrics-layout",
-          &KARAOKE_LAYOUTS,
-          layout_index,
-          true,
+      card = card.child(
+        self.setting_row(
+          "Disposition des paroles",
+          "Quatre rendus pour la vue « En cours de lecture » : cinéma, épuré, karaoké ou texte."
+            .into(),
+          None,
+          self.setting_segments(
+            "hearz-lyrics-layout",
+            &KARAOKE_LAYOUTS,
+            layout_index,
+            true,
+            window,
+            cx,
+            |_view, index, cx| {
+              let runtime = crate::features::hearz::runtime();
+              let layout = crate::features::hearz::LyricsLayout::ALL[index];
+              runtime.update_prefs(|p| p.lyrics_layout = layout);
+              cx.refresh_windows();
+            },
+          ),
           window,
           cx,
-          |_view, index, cx| {
-            let runtime = crate::features::hearz::runtime();
-            let layout = crate::features::hearz::LyricsLayout::ALL[index];
-            runtime.update_prefs(|p| p.lyrics_layout = layout);
-            cx.refresh_windows();
-          },
         ),
-        window,
-        cx,
-      ));
+      );
       card = card.child(self.setting_row(
         "Brouillard lumineux",
         "Halo autour de la ligne active en mode Cinéma.".into(),
@@ -449,7 +535,10 @@ impl super::Settings {
       ));
       card = card.child(self.setting_row(
         "Décalage des paroles",
-        format!("Avance ou retarde la synchronisation (actuel : {:.0} ms).", prefs.lyrics_offset_ms),
+        format!(
+          "Avance ou retarde la synchronisation (actuel : {:.0} ms).",
+          prefs.lyrics_offset_ms
+        ),
         None,
         self.setting_segments(
           "hearz-lyrics-offset",
@@ -640,9 +729,10 @@ impl super::Settings {
           .child(label),
       );
     }
-    toolbar = toolbar.child(div().flex_1()).child(self.hearz_button(
+    toolbar = toolbar.child(div().flex_1()).child(self.hearz_icon_button(
       "market-open-folder",
       "Ouvrir le dossier Add-ons",
+      "settings/folder.svg",
       false,
       |_view, cx| {
         let runtime = crate::features::hearz::runtime();
@@ -668,7 +758,9 @@ impl super::Settings {
         .rounded(px(5.))
         .text_size(px(10.))
         .font_weight(FontWeight::MEDIUM)
-        .when(accent, |b| b.bg(colors.accent.fill).text_color(colors.accent.ink))
+        .when(accent, |b| {
+          b.bg(colors.accent.fill).text_color(colors.accent.ink)
+        })
         .when(!accent, |b| b.bg(colors.hover).text_color(colors.secondary))
         .child(text)
     };
@@ -680,8 +772,16 @@ impl super::Settings {
         break;
       }
       let toggle_id: &'static str = [
-        "addon-toggle-0", "addon-toggle-1", "addon-toggle-2", "addon-toggle-3", "addon-toggle-4",
-        "addon-toggle-5", "addon-toggle-6", "addon-toggle-7", "addon-toggle-8", "addon-toggle-9",
+        "addon-toggle-0",
+        "addon-toggle-1",
+        "addon-toggle-2",
+        "addon-toggle-3",
+        "addon-toggle-4",
+        "addon-toggle-5",
+        "addon-toggle-6",
+        "addon-toggle-7",
+        "addon-toggle-8",
+        "addon-toggle-9",
       ]
       .get(index)
       .copied()
@@ -704,7 +804,11 @@ impl super::Settings {
         },
         cx,
       );
-      let glyph = if kind == AddonKind::Theme { "◐" } else { "✦" };
+      let glyph = if kind == AddonKind::Theme {
+        "◐"
+      } else {
+        "✦"
+      };
       let tile_bg = if kind == AddonKind::Theme {
         colors.accent.fill
       } else {
@@ -807,22 +911,33 @@ impl super::Settings {
       } else {
         colors.primary
       };
-      let glyph = if kind == AddonKind::Theme { "◐" } else { "✦" };
+      let glyph = if kind == AddonKind::Theme {
+        "◐"
+      } else {
+        "✦"
+      };
       let action: gpui::AnyElement = if is_installed {
         let id_for_remove = id.clone();
         let button_id = [
-          "uninstall-bundled-0", "uninstall-bundled-1", "uninstall-bundled-2",
-          "uninstall-bundled-3", "uninstall-bundled-4", "uninstall-bundled-5",
-          "uninstall-bundled-6", "uninstall-bundled-7", "uninstall-bundled-8",
+          "uninstall-bundled-0",
+          "uninstall-bundled-1",
+          "uninstall-bundled-2",
+          "uninstall-bundled-3",
+          "uninstall-bundled-4",
+          "uninstall-bundled-5",
+          "uninstall-bundled-6",
+          "uninstall-bundled-7",
+          "uninstall-bundled-8",
           "uninstall-bundled-9",
         ]
         .get(index)
         .copied()
         .unwrap_or("uninstall-bundled-x");
         self
-          .hearz_button(
+          .hearz_icon_button(
             button_id,
             "Désinstaller",
+            "queue/trash.svg",
             false,
             move |_view, cx| {
               let runtime = crate::features::hearz::runtime();
@@ -841,17 +956,25 @@ impl super::Settings {
       } else {
         let id_for_install = id.clone();
         let button_id = [
-          "install-bundled-0", "install-bundled-1", "install-bundled-2", "install-bundled-3",
-          "install-bundled-4", "install-bundled-5", "install-bundled-6", "install-bundled-7",
-          "install-bundled-8", "install-bundled-9",
+          "install-bundled-0",
+          "install-bundled-1",
+          "install-bundled-2",
+          "install-bundled-3",
+          "install-bundled-4",
+          "install-bundled-5",
+          "install-bundled-6",
+          "install-bundled-7",
+          "install-bundled-8",
+          "install-bundled-9",
         ]
         .get(index)
         .copied()
         .unwrap_or("install-bundled-x");
         self
-          .hearz_button(
+          .hearz_icon_button(
             button_id,
             "Installer",
+            "settings/install.svg",
             true,
             move |_view, cx| {
               let runtime = crate::features::hearz::runtime();
@@ -953,26 +1076,20 @@ impl super::Settings {
     } else {
       body.push(self.hearz_note("Aucun résultat."));
     }
-    body.push(
-      self.hearz_note(
-        "Marketplace : catalogue intégré de thèmes et plugins, installation en un clic et \
+    body.push(self.hearz_note(
+      "Marketplace : catalogue intégré de thèmes et plugins, installation en un clic et \
          désinstallation directe. Déposez aussi un dossier, un .zip ou un addon.json dans le \
          dossier Add-ons puis rouvrez l'onglet. Les plugins ajustent le limiteur, le fondu et \
          le watermark ; les thèmes ajoutent des palettes complètes.",
-      ),
-    );
+    ));
     self.hearz_scroll("hearz-addons-scroll", body, cx)
   }
-
 
   pub(super) fn spotify(&self, query: &str, _window: &mut Window, cx: &mut Context<Self>) -> Div {
     let runtime = crate::features::hearz::runtime();
     let prefs = runtime.prefs();
     let (connected, busy, message, error, profile, playlists, saved, albums, results) = {
-      let state = runtime
-        .spotify
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+      let state = runtime.spotify.lock().unwrap_or_else(|e| e.into_inner());
       (
         state.connected(),
         state.busy,
@@ -1016,7 +1133,11 @@ impl super::Settings {
           self
             .hearz_button(
               "spotify-login",
-              if busy { "Connexion…" } else { "Se connecter avec Spotify" },
+              if busy {
+                "Connexion…"
+              } else {
+                "Se connecter avec Spotify"
+              },
               true,
               |_view, cx| {
                 crate::features::hearz::runtime().spotify_login();
@@ -1100,10 +1221,24 @@ impl super::Settings {
           track.artist,
           track.display_duration()
         );
-        let play_id: &'static str = ["spotify-play-0", "spotify-play-1", "spotify-play-2", "spotify-play-3", "spotify-play-4", "spotify-play-5"].get(index).copied().unwrap_or("spotify-play-x");
+        let play_id: &'static str = [
+          "spotify-play-0",
+          "spotify-play-1",
+          "spotify-play-2",
+          "spotify-play-3",
+          "spotify-play-4",
+          "spotify-play-5",
+        ]
+        .get(index)
+        .copied()
+        .unwrap_or("spotify-play-x");
         let play = self.hearz_button(
           play_id,
-          if track.has_preview() { "Lire l'extrait" } else { "Indisponible" },
+          if track.has_preview() {
+            "Lire l'extrait"
+          } else {
+            "Indisponible"
+          },
           true,
           move |_view, cx| {
             let runtime = crate::features::hearz::runtime();
@@ -1119,14 +1254,12 @@ impl super::Settings {
       }
       children.push(results_card);
     }
-    children.push(
-      self.hearz_note(
-        "Hearz utilise OAuth PKCE avec une boucle locale : aucun secret n'est embarqué. \
+    children.push(self.hearz_note(
+      "Hearz utilise OAuth PKCE avec une boucle locale : aucun secret n'est embarqué. \
          Spotify ne fournit pas de flux audio complet aux applications tierces : les titres \
          Spotify sont lus via leurs extraits de 30 secondes, mis en cache pour le hors-ligne. \
          La musique complète reste votre bibliothèque locale.",
-      ),
-    );
+    ));
     self.hearz_scroll("hearz-spotify-scroll", children, cx)
   }
 
@@ -1190,7 +1323,10 @@ impl super::Settings {
         div()
           .text_size(px(12.))
           .text_color(self.colors.secondary)
-          .child(format!("Hearz {} — Rust et GPUI — licence Liner non commerciale.", crate::features::hearz::VERSION))
+          .child(format!(
+            "Hearz {} — Rust et GPUI — licence Liner non commerciale.",
+            crate::features::hearz::VERSION
+          ))
           .into(),
       );
     }
