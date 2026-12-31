@@ -7,6 +7,7 @@ pub mod lyrics;
 pub mod overlay;
 pub mod player;
 pub mod spotify;
+pub mod spotify_local;
 pub mod themes;
 
 use std::{
@@ -287,6 +288,7 @@ pub fn runtime() -> &'static Arc<Liner> {
 pub fn init() -> &'static Arc<Liner> {
   let runtime = RUNTIME.get_or_init(|| Arc::new(Liner::load(true)));
   runtime.apply_audio_prefs();
+  spotify_local::auto_import(runtime);
   runtime
 }
 
@@ -343,6 +345,17 @@ impl Liner {
 
   pub fn library_snapshot(&self) -> Library {
     read(&self.library).clone()
+  }
+
+  /// Signature légère (bibliothèque, import Spotify) pour réveiller l'interface.
+  pub fn media_revision(&self) -> (u64, u64) {
+    let library = read(&self.library).revision();
+    let spotify = self
+      .spotify
+      .lock()
+      .unwrap_or_else(|e| e.into_inner())
+      .import_revision;
+    (library, spotify)
   }
 
   pub fn set_prefs(&self, next: Prefs) {

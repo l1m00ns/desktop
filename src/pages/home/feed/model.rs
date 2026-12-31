@@ -69,13 +69,14 @@ impl Lane {
   ];
 
   pub(super) fn title(self) -> &'static str {
+    use crate::features::i18n::t;
     match self {
-      Self::Mixes => "Vos mix",
-      Self::PopularAlbums => "Meilleurs albums",
-      Self::ListeningNow => "Écouté en ce moment",
-      Self::RecentlyPlayed => "Reprendre l'écoute",
-      Self::PopularTracks => "Les plus écoutés",
-      Self::MostSaved => "Les plus enregistrés",
+      Self::Mixes => t("home.lane.mixes"),
+      Self::PopularAlbums => t("home.lane.albums"),
+      Self::ListeningNow => t("home.lane.listening"),
+      Self::RecentlyPlayed => t("home.lane.recent"),
+      Self::PopularTracks => t("home.lane.popular"),
+      Self::MostSaved => t("home.lane.saved"),
     }
   }
 

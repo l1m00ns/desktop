@@ -122,6 +122,7 @@ impl AppFrame {
     let onboarding = cx.new(onboarding::Onboarding::new);
     let owner = cx.weak_entity();
     cx.spawn(async move |frame, cx| {
+      let mut last_media: Option<(u64, u64)> = None;
       loop {
         cx.background_executor()
           .timer(std::time::Duration::from_millis(200))
@@ -132,6 +133,13 @@ impl AppFrame {
             frame
               .onboarding
               .update(cx, |onboarding, cx| onboarding.sync(cx));
+            let media = crate::features::liner::runtime().media_revision();
+            if last_media != Some(media) {
+              if last_media.is_some() {
+                cx.notify();
+              }
+              last_media = Some(media);
+            }
           })
           .is_err()
         {
@@ -191,6 +199,15 @@ impl AppFrame {
       now_playing: None,
       boot,
     }
+  }
+
+  /// Re-rend la page Recherche dès que sa requête, son filtre ou son historique changent.
+  pub(crate) fn watch_search(
+    &mut self,
+    search: &Entity<crate::pages::SearchState>,
+    cx: &mut Context<Self>,
+  ) {
+    cx.observe(search, |_, _, cx| cx.notify()).detach();
   }
 
   pub(crate) fn toggle_now_playing(&mut self, cx: &mut Context<Self>) {

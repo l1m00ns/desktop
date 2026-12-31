@@ -88,6 +88,7 @@ enum ModalMount {
 
 pub struct HomeState {
   feed: feed::Feed,
+  feed_revision: (u64, u64),
   request: Option<gpui::Task<()>>,
   playing: bool,
   starting: bool,
@@ -118,8 +119,11 @@ pub struct HomeState {
 
 impl HomeState {
   pub fn new(cx: &mut Context<Self>) -> Self {
+    let runtime = crate::features::liner::runtime();
+    let library = runtime.library_snapshot();
     Self {
-      feed: feed::mock_feed(),
+      feed: feed::build_feed(&library),
+      feed_revision: runtime.media_revision(),
       request: None,
       playing: false,
       starting: false,
@@ -220,6 +224,17 @@ impl RenderOnce for HomePage {
   fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
     self.state.read(cx).scroll.sample(window, cx);
     let dark = self.context.dark();
+    // Reconstruit le flux quand la bibliothèque ou l'import Spotify change.
+    let media = crate::features::liner::runtime().media_revision();
+    if self.state.read(cx).feed_revision != media {
+      let runtime = crate::features::liner::runtime();
+      let library = runtime.library_snapshot();
+      let built = feed::build_feed(&library);
+      self.state.update(cx, |state, _| {
+        state.feed = built;
+        state.feed_revision = media;
+      });
+    }
     let home_feed = self.state.read(cx).feed.clone();
     let layout = home_feed.layout();
     let loading = matches!(layout, feed::Layout::Skeleton);
@@ -626,14 +641,14 @@ impl RenderOnce for HomePage {
                   .text_size(px(TITLE_TOP_SIZE))
                   .line_height(px(TITLE_TOP_SIZE * TITLE_LINE_HEIGHT))
                   .text_color(primary)
-                  .child(motion.label("My")),
+                  .child(motion.label(crate::features::i18n::t("home.wave.my"))),
               )
               .child(
                 div()
                   .text_size(px(TITLE_BOTTOM_SIZE))
                   .line_height(px(TITLE_BOTTOM_SIZE * TITLE_LINE_HEIGHT))
                   .text_color(accent_text)
-                  .child(motion.label("Wave")),
+                  .child(motion.label(crate::features::i18n::t("home.wave.wave"))),
               ),
           )
           .child(

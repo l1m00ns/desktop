@@ -1103,7 +1103,21 @@ impl super::Settings {
   pub(super) fn spotify(&self, query: &str, _window: &mut Window, cx: &mut Context<Self>) -> Div {
     let runtime = crate::features::liner::runtime();
     let prefs = runtime.prefs();
-    let (connected, busy, message, error, profile, playlists, saved, albums, results) = {
+    let (
+      connected,
+      busy,
+      message,
+      error,
+      profile,
+      playlists,
+      saved,
+      albums,
+      results,
+      importing,
+      import_progress,
+      local_import,
+      imported_tracks,
+    ) = {
       let state = runtime.spotify.lock().unwrap_or_else(|e| e.into_inner());
       (
         state.connected(),
@@ -1115,6 +1129,10 @@ impl super::Settings {
         state.cache.saved_tracks.len(),
         state.cache.albums.len(),
         state.search_results.clone(),
+        state.importing,
+        state.import_progress.clone(),
+        state.cache.local_import.clone(),
+        state.cache.imported_tracks.clone(),
       )
     };
     let mut card = self.liner_card();
@@ -1205,6 +1223,51 @@ impl super::Settings {
         _window,
         cx,
       ));
+      let tr = crate::features::i18n::t;
+      let import_desc = if importing {
+        if import_progress.is_empty() {
+          tr("set.spotify_importing").to_string()
+        } else {
+          import_progress.clone()
+        }
+      } else if let Some(info) = &local_import {
+        let mut text = tr("set.spotify_import_done").to_string();
+        for value in [
+          info.tracks,
+          info.albums_loaded,
+          info.playlists_loaded,
+          info.previews,
+          info.covers,
+        ] {
+          if let Some(pos) = text.find("{}") {
+            text.replace_range(pos..pos + 2, &value.to_string());
+          }
+        }
+        text
+      } else {
+        tr("set.spotify_import_desc").to_string()
+      };
+      card = card.child(self.setting_row(
+        tr("set.spotify_import"),
+        import_desc,
+        None,
+        self.liner_button(
+          "spotify-import-local",
+          if importing {
+            tr("set.spotify_importing")
+          } else {
+            tr("set.spotify_import_btn")
+          },
+          !importing,
+          |_view, cx| {
+            crate::features::liner::runtime().spotify_import_local(true);
+            cx.refresh_windows();
+          },
+          cx,
+        ),
+        _window,
+        cx,
+      ));
     }
     let mut children: Vec<Div> = Vec::new();
     children.push(card);
@@ -1250,9 +1313,9 @@ impl super::Settings {
         let play = self.liner_button(
           play_id,
           if track.has_preview() {
-            "Lire l'extrait"
+            crate::features::i18n::t("set.spotify_play_preview")
           } else {
-            "Indisponible"
+            "—"
           },
           true,
           move |_view, cx| {
@@ -1268,6 +1331,61 @@ impl super::Settings {
         results_card = results_card.child(self.liner_row(label, "", play));
       }
       children.push(results_card);
+    }
+    let playable_imported: Vec<_> = imported_tracks
+      .iter()
+      .filter(|track| track.has_preview())
+      .take(10)
+      .cloned()
+      .collect();
+    if !playable_imported.is_empty() && matches_query(Tab::Spotify, query) {
+      children.push(
+        div()
+          .text_size(px(12.))
+          .font_weight(FontWeight::SEMIBOLD)
+          .text_color(self.colors.secondary)
+          .child(
+            crate::features::i18n::t("set.spotify_imported").to_uppercase(),
+          ),
+      );
+      let mut imported_card = self.liner_card();
+      let ids = [
+        "spotify-imported-0",
+        "spotify-imported-1",
+        "spotify-imported-2",
+        "spotify-imported-3",
+        "spotify-imported-4",
+        "spotify-imported-5",
+        "spotify-imported-6",
+        "spotify-imported-7",
+        "spotify-imported-8",
+        "spotify-imported-9",
+      ];
+      for (index, track) in playable_imported.into_iter().enumerate() {
+        let label = format!(
+          "{} — {} ({})",
+          track.title,
+          track.artist,
+          track.display_duration()
+        );
+        let play_id = ids.get(index).copied().unwrap_or("spotify-imported-x");
+        let play = self.liner_button(
+          play_id,
+          crate::features::i18n::t("set.spotify_play_preview"),
+          true,
+          move |_view, cx| {
+            let runtime = crate::features::liner::runtime();
+            if let Err(error) = runtime.spotify_play(&track) {
+              let mut state = runtime.spotify.lock().unwrap_or_else(|e| e.into_inner());
+              state.error = Some(error);
+            }
+            cx.refresh_windows();
+          },
+          cx,
+        );
+        imported_card = imported_card.child(self.liner_row(label, "", play));
+      }
+      children.push(imported_card);
     }
     children.push(self.liner_note(
       "Liner utilise OAuth PKCE avec une boucle locale : aucun secret n'est embarqué. \

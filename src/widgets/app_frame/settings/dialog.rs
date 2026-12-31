@@ -7,7 +7,10 @@ use gpui_base::FocusTrapElement;
 use super::Settings;
 use crate::{
   features::navigation::{Navigation, NavigationAction},
-  shared::motion::Morph,
+  shared::{
+    motion::Morph,
+    ui::{FRAME_INSET, SIDEBAR_WIDTH},
+  },
 };
 
 pub(crate) fn dialog(
@@ -69,7 +72,11 @@ pub(crate) fn dialog(
     .child(
       div()
         .absolute()
-        .inset_0()
+        .top_0()
+        .bottom_0()
+        .right_0()
+        // laisse la barre de navigation cliquable pendant que les réglages sont ouverts
+        .left(px(SIDEBAR_WIDTH + 2. * FRAME_INSET))
         .bg(rgba(0x00000026))
         .when(active, |layer| {
           layer

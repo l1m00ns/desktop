@@ -1,6 +1,6 @@
 mod card;
 mod carousel;
-mod mock;
+mod live;
 mod model;
 
 use std::time::Duration;
@@ -17,7 +17,7 @@ use card::{art, flow_card, mix_art, poster_body, track_row};
 use carousel::horizontal;
 use model::Lane;
 
-pub(super) use mock::mock_feed;
+pub(super) use live::build_feed;
 pub(super) use model::Layout;
 pub(crate) use model::{Activate, Card, Feed, Mix, Sections};
 
@@ -263,7 +263,7 @@ pub(super) fn offline(context: PageContext) -> Div {
     .text_size(px(13.))
     .line_height(px(18.))
     .text_color(c.secondary)
-    .child("Accueil hors-ligne.")
+    .child(crate::features::i18n::t("home.offline"))
 }
 
 pub(super) fn empty(
@@ -293,9 +293,9 @@ pub(super) fn empty(
         .text_size(px(15.))
         .font_weight(FontWeight::SEMIBOLD)
         .child(if failed {
-          "Couldn’t load your home feed"
+          crate::features::i18n::t("home.failed.title")
         } else {
-          "Rien ici pour l'instant"
+          crate::features::i18n::t("home.empty.title")
         }),
     )
     .child(
@@ -303,9 +303,9 @@ pub(super) fn empty(
         .text_color(c.secondary)
         .text_size(px(13.))
         .child(if failed {
-          "Vérifiez votre connexion et réessayez."
+          crate::features::i18n::t("home.failed.desc")
         } else {
-          "Aucune sélection disponible pour le moment."
+          crate::features::i18n::t("home.empty.desc")
         }),
     )
     .when_some(retry, |panel, retry| {
@@ -326,7 +326,7 @@ pub(super) fn empty(
           .text_color(c.primary)
           .text_size(px(13.))
           .press_motion(window, cx)
-          .child("Réessayer")
+          .child(crate::features::i18n::t("home.retry"))
           .on_click(move |_, window, cx| retry(window, cx)),
       )
     })

@@ -89,6 +89,7 @@ fn open_window(
     let home = cx.new(pages::HomeState::new);
     let library = cx.new(|cx| pages::LibraryState::new(cx));
     let search = cx.new(|cx| pages::SearchState::new(window, cx, app_id));
+    let watched_search = search.clone();
     let page_navigation = navigation.clone();
     let page = move |layer: &Layer<Destination>, context: PageContext| match layer.key {
       Destination::Home => pages::HomePage {
@@ -118,6 +119,7 @@ fn open_window(
       }
     };
     let frame = cx.new(|cx| AppFrame::new(navigation, page, session, app_id, window, cx));
+    frame.update(cx, |frame, cx| frame.watch_search(&watched_search, cx));
     cx.new(|cx| gpui_base::Root::new(frame, window, cx))
   });
   cx.spawn(async move |cx| match window.await {

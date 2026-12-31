@@ -121,8 +121,12 @@ impl Library {
   pub fn load(paths: &Paths) -> Self {
     let file: LibraryFile = read_json(&paths.library).unwrap_or_default();
     let mut tracks = file.tracks;
-    // Les morceaux distants dont le cache a disparu sont retirés.
-    tracks.retain(|t| !t.remote || Path::new(&t.path).is_file());
+    // Les morceaux distants sans cache local restent tant qu'une URL de flux existe.
+    tracks.retain(|t| {
+      !t.remote
+        || Path::new(&t.path).is_file()
+        || t.url.as_deref().is_some_and(|url| !url.is_empty())
+    });
     Self {
       tracks,
       liked: file.liked.into_iter().collect(),
@@ -208,6 +212,52 @@ impl Library {
         .then(a.title.to_lowercase().cmp(&b.title.to_lowercase()))
     });
     tracks
+  }
+
+  /// Catalogue complet : morceaux locaux puis flux distants (Spotify) uniques.
+  pub fn all_tracks(&self) -> Vec<Track> {
+    let mut tracks = self.local_tracks();
+    let mut seen: HashSet<String> = tracks.iter().map(|t| t.id.clone()).collect();
+    for track in &self.tracks {
+      if track.remote
+        && track.url.as_deref().is_some_and(|url| !url.is_empty())
+        && seen.insert(track.id.clone())
+      {
+        tracks.push(track.clone());
+      }
+    }
+    tracks
+  }
+
+  /// Insère ou remplace une playlist (import Spotify, synchronisation).
+  pub fn upsert_playlist(
+    &mut self,
+    id: &str,
+    name: &str,
+    description: &str,
+    track_ids: Vec<String>,
+  ) {
+    let name = name.trim();
+    if name.is_empty() {
+      return;
+    }
+    let playlist = Playlist {
+      id: id.to_string(),
+      name: name.to_string(),
+      description: description.to_string(),
+      track_ids,
+      created_at: now_secs(),
+    };
+    if let Some(slot) = self.playlists.iter_mut().find(|p| p.id == id) {
+      let created = slot.created_at;
+      *slot = Playlist {
+        created_at: created,
+        ..playlist
+      };
+    } else {
+      self.playlists.push(playlist);
+    }
+    self.revision += 1;
   }
 
   pub fn playlists(&self) -> &[Playlist] {

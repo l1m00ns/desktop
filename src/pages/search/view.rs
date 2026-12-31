@@ -43,7 +43,7 @@ pub(super) fn filter_label(filter: Filter, lang: Language) -> &'static str {
 }
 
 fn collect(library: &liner::Library) -> Results {
-  let tracks = library.local_tracks();
+  let tracks = library.all_tracks();
   let mut artists: BTreeMap<String, Vec<Track>> = BTreeMap::new();
   let mut albums: BTreeMap<(String, String), Vec<Track>> = BTreeMap::new();
   for track in &tracks {

@@ -98,6 +98,14 @@ pub struct SpotifyCache {
   pub albums: Vec<SpotifyAlbum>,
   pub recent: Vec<SpotifyTrack>,
   pub synced_at: u64,
+  #[serde(default)]
+  pub imported_tracks: Vec<SpotifyTrack>,
+  #[serde(default)]
+  pub imported_albums: Vec<SpotifyAlbum>,
+  #[serde(default)]
+  pub imported_playlists: Vec<SpotifyPlaylist>,
+  #[serde(default)]
+  pub local_import: Option<super::spotify_local::LocalImportInfo>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -126,6 +134,10 @@ pub struct SpotifyState {
   pub error: Option<String>,
   pub search_query: String,
   pub search_results: Vec<SpotifyTrack>,
+  pub importing: bool,
+  pub import_progress: String,
+  /// Incrémenté à chaque étape de l'import pour réveiller l'interface.
+  pub import_revision: u64,
   public_token: Option<(String, i64)>,
   pending: Option<PendingAuth>,
 }
@@ -143,6 +155,9 @@ impl SpotifyState {
       error: None,
       search_query: String::new(),
       search_results: Vec::new(),
+      importing: false,
+      import_progress: String::new(),
+      import_revision: 0,
       public_token: None,
       pending: None,
     }
@@ -969,24 +984,42 @@ pub fn playable_for(rt: &Liner, track: &SpotifyTrack) -> Result<Playable, String
       .unwrap_or("mp3")
   );
   let cached_path = rt.paths.cache.join("streams").join(cache_name);
-  let entry = super::library::Track {
-    id,
-    path: cached_path.to_string_lossy().into_owned(),
-    title: track.title.clone(),
-    artist: track.artist.clone(),
-    album: track.album.clone(),
-    album_artist: track.artist.clone(),
-    genre: String::new(),
-    year: None,
-    track_no: None,
-    duration_ms: 30_000,
-    cover: None,
-    remote: true,
-    source: "spotify".into(),
-    url: Some(url),
-    added_at: now_secs() as u64,
+  let existing = {
+    let library = super::read(&rt.library);
+    library.track(&id).cloned()
   };
-  {
+  let (entry, needs_upsert) = match existing {
+    Some(mut track) => {
+      let changed = track.url.as_deref() != Some(url.as_str());
+      track.url = Some(url);
+      (track, changed)
+    }
+    None => (
+      super::library::Track {
+        id,
+        path: cached_path.to_string_lossy().into_owned(),
+        title: track.title.clone(),
+        artist: track.artist.clone(),
+        album: track.album.clone(),
+        album_artist: track.artist.clone(),
+        genre: String::new(),
+        year: None,
+        track_no: None,
+        duration_ms: if track.duration_ms > 0 {
+          track.duration_ms
+        } else {
+          30_000
+        },
+        cover: None,
+        remote: true,
+        source: "spotify".into(),
+        url: Some(url),
+        added_at: now_secs() as u64,
+      },
+      true,
+    ),
+  };
+  if needs_upsert {
     let mut library = super::write(&rt.library);
     library.upsert_track(entry.clone());
     library.save(&rt.paths);
